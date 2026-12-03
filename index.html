@@ -589,6 +589,9 @@ function paketView(){
   return '<div class="row between" style="margin-bottom:12px"><h2>Paket Soal</h2><button class="btn primary" data-act="pnew">+ Paket baru</button></div><p class="muted small" style="margin-top:0">Paket dibuat sekali, lalu dipilih oleh sesi mana pun. Mengubah soal berlaku untuk sesi berikutnya. Nilai yang sudah tercatat tidak berubah.</p>'+(cards||'<div class="card muted">Belum ada paket soal. Klik “+ Paket baru”.</div>');
 }
 var TIPE_LBL={pg:'Pilihan ganda',cb:'Pilihan ganda · banyak jawaban benar',survei:'Survei · hanya posttest',teks:'Isian saran · hanya posttest'};
+function isBS(q){return qtype(q)==='pg'&&q.opsi.length===2&&String(q.opsi[0]).trim().toLowerCase()==='benar'&&String(q.opsi[1]).trim().toLowerCase()==='salah'}
+function edMode(q){return isBS(q)?'bs':qtype(q)}
+function typeSel(q,qi){var m=edMode(q);return '<select data-chg="qtype" data-qi="'+qi+'" aria-label="Jenis soal" style="width:auto;max-width:100%;margin:0;padding:6px 8px;font-size:.88rem;font-weight:700">'+[['pg','Pilihan ganda (1 benar)'],['bs','Benar / Salah'],['cb','Banyak jawaban benar']].map(function(x){return '<option value="'+x[0]+'"'+(x[0]===m?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'}
 function newQ(type){
   var b={id:nid('q'),tipe:'pg',teks:'',opsi:['','','',''],kunci:-1,penjelasan:''};
   if(type==='bs')b.opsi=['Benar','Salah'];
@@ -607,23 +610,23 @@ function edView(){
     else if(u.hasil)warn='<div class="cek info">Paket ini sudah menghasilkan '+u.hasil+' nilai. Mengubah soal tidak mengubah nilai yang sudah tercatat, tapi statistik per soal bisa bergeser.</div>';
   }
   var qs=t.questions.map(function(q,qi){
-    var ty=qtype(q),body='';
+    var ty=qtype(q),md=edMode(q),body='';
     if(ty==='teks'){
       body='<div class="hint">Peserta mengetik jawaban singkat (maksimal 500 huruf). Boleh dikosongkan, tidak dinilai.</div>';
     }else{
-      body='<div class="hint">'+(ty==='pg'?'Pilih bulatan di sebelah kiri untuk menandai <b>jawaban yang benar</b>.':ty==='cb'?'Centang <b>semua jawaban yang benar</b> (boleh lebih dari satu). Peserta benar bila pilihannya sama persis dengan kunci.':'Tidak ada jawaban benar atau salah. Hasilnya dirangkum per pilihan.')+'</div>'+
-      q.opsi.map(function(o,oi){return '<div class="opt">'+(ty==='cb'?'<input type="checkbox" data-f="kuncicb" data-qi="'+qi+'" data-oi="'+oi+'" '+(Array.isArray(q.kunci)&&q.kunci.indexOf(oi)>-1?'checked':'')+'>':ty==='pg'?'<input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'>':'<span class="bul">'+(oi+1)+'</span>')+'<input type="text" data-f="opt" data-qi="'+qi+'" data-oi="'+oi+'" value="'+esc(o)+'" placeholder="Pilihan '+String.fromCharCode(65+oi)+'"><button class="btn sm ghost danger" data-act="delopt" data-qi="'+qi+'" data-oi="'+oi+'">×</button></div>'}).join('')+
-      '<div class="actions"><button class="btn sm" data-act="addopt" data-qi="'+qi+'">+ Pilihan</button></div>'+
+      body='<div class="hint">'+(md==='bs'?'Tandai apakah pernyataan di atas <b>Benar</b> atau <b>Salah</b>.':ty==='pg'?'Pilih bulatan di sebelah kiri untuk menandai <b>jawaban yang benar</b>.':ty==='cb'?'Centang <b>semua jawaban yang benar</b> (boleh lebih dari satu). Peserta benar bila pilihannya sama persis dengan kunci.':'Tidak ada jawaban benar atau salah. Hasilnya dirangkum per pilihan.')+'</div>'+
+      (md==='bs'?q.opsi.map(function(o,oi){return '<div class="opt"><input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'><span style="flex:1;font-weight:600;padding:0 4px">'+esc(o)+'</span></div>'}):q.opsi.map(function(o,oi){return '<div class="opt">'+(ty==='cb'?'<input type="checkbox" data-f="kuncicb" data-qi="'+qi+'" data-oi="'+oi+'" '+(Array.isArray(q.kunci)&&q.kunci.indexOf(oi)>-1?'checked':'')+'>':ty==='pg'?'<input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'>':'<span class="bul">'+(oi+1)+'</span>')+'<input type="text" data-f="opt" data-qi="'+qi+'" data-oi="'+oi+'" value="'+esc(o)+'" placeholder="Pilihan '+String.fromCharCode(65+oi)+'"><button class="btn sm ghost danger" data-act="delopt" data-qi="'+qi+'" data-oi="'+oi+'">×</button></div>'})).join('')+
+      (md==='bs'?'':'<div class="actions"><button class="btn sm" data-act="addopt" data-qi="'+qi+'">+ Pilihan</button></div>')+
       (ty==='survei'?'<label class="chk"><input type="checkbox" data-f="skala" data-qi="'+qi+'" '+(q.skala?'checked':'')+'>Hitung rata-rata (urutan pilihan = nilai 1, 2, 3, …)</label>':'')+
       (ty==='pg'||ty==='cb'?'<label>Pembahasan (opsional, tampil di posttest)<textarea data-f="penj" data-qi="'+qi+'" placeholder="Penjelasan yang tampil setelah posttest selesai">'+esc(q.penjelasan||'')+'</textarea></label>':'');
     }
-    return '<div class="card q"><div class="qh"><span class="qn"><span class="num">'+(qi+1)+'</span>'+TIPE_LBL[ty]+'</span><span><button class="btn sm ghost" data-act="upq" data-qi="'+qi+'">↑</button><button class="btn sm ghost" data-act="downq" data-qi="'+qi+'">↓</button><button class="btn sm ghost danger" data-act="delq" data-qi="'+qi+'">🗑</button></span></div>'+
+    return '<div class="card q"><div class="qh"><span class="qn"><span class="num">'+(qi+1)+'</span>'+(scored(q)?typeSel(q,qi):TIPE_LBL[ty])+'</span><span><button class="btn sm ghost" data-act="upq" data-qi="'+qi+'">↑</button><button class="btn sm ghost" data-act="downq" data-qi="'+qi+'">↓</button><button class="btn sm ghost danger" data-act="delq" data-qi="'+qi+'">🗑</button></span></div>'+
     '<textarea data-f="teks" data-qi="'+qi+'" placeholder="Tulis pertanyaan...">'+esc(q.teks)+'</textarea>'+body+'</div>';
   }).join('');
   return '<div class="row between" style="margin-bottom:12px"><h2>'+(t.isNew?'Paket baru':'Edit paket')+'</h2><button class="btn ghost" data-act="pback">← Kembali</button></div>'+warn+
   '<div class="card"><label>Judul paket<input type="text" data-f="meta" data-k="judul" value="'+esc(t.judul)+'" placeholder="Contoh: Soal Bimbingan Perkawinan (Dasar)"></label>'+
   '<label>Petunjuk untuk peserta (opsional)<textarea data-f="meta" data-k="deskripsi" placeholder="Contoh: Kerjakan sendiri-sendiri tanpa membuka catatan. Pilih satu jawaban paling tepat.">'+esc(t.deskripsi)+'</textarea></label>'+
-  '<label class="chk"><input type="checkbox" data-f="meta" data-k="acak" '+(t.acak?'checked':'')+'>Acak urutan soal</label>'+
+  '<label class="chk"><input type="checkbox" data-f="meta" data-k="acak" '+(t.acak?'checked':'')+'>Acak urutan soal dan pilihan jawaban</label><div class="hint">Pilihan yang menyebut pilihan lain (mis. “semua benar”, “A dan B”) otomatis tidak diacak.</div>'+
   '<div class="cek info"><b>Yang dilihat peserta setelah selesai:</b><br>• <b>Pretest</b>: hanya nilai.<br>• <b>Posttest</b>: nilai + benar/salah tiap soal, jawaban yang benar, dan pembahasan (jika diisi).<br>Soal survei dan isian saran <b>hanya tampil di posttest</b>, di halaman terpisah setelah nilai muncul, dan tidak ikut dinilai.</div></div>'+
   '<div class="row between" style="margin-bottom:8px"><h3>Soal ('+t.questions.length+')</h3><button class="btn sm" data-act="bulk">📋 Tempel banyak soal</button></div>'+qs+
   '<div class="card"><div class="muted small" style="margin-bottom:8px">Soal bernilai</div><div class="actions" style="margin:0 0 14px"><button class="btn" data-act="addq" data-type="pg">+ Pilihan ganda</button><button class="btn" data-act="addq" data-type="bs">+ Benar/Salah</button><button class="btn" data-act="addq" data-type="cb">+ Banyak jawaban benar</button></div><div class="muted small" style="margin-bottom:8px">Soal survei (tanpa kunci, tidak dinilai, hanya tampil di posttest setelah nilai)</div><div class="actions" style="margin:0"><button class="btn" data-act="addq" data-type="skala">+ Skala 1–5</button><button class="btn" data-act="addq" data-type="survei">+ Pilihan survei</button><button class="btn" data-act="addq" data-type="teks">+ Isian saran</button></div></div>'+
@@ -832,13 +835,19 @@ function setView(){
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 var TM=null;
 function stopTimer(){closePick();if(TM){clearInterval(TM);TM=null}}
+/* acak urutan pilihan: hanya tampilan. Jawaban tetap disimpan sebagai nomor pilihan ASLI, jadi server tidak berubah. */
+var OPT_LOCK=/(semua|seluruh|kesemuanya)(\s+\w+){0,2}\s+(benar|salah|betul|di ?atas)|di ?atas|keduanya|tidak ada (yang|jawaban)|bukan (keduanya|semua)|\b[a-f]\s*(,|&|dan|serta|atau)\s*[a-f]\b/i;
+function lockedOpts(q){return q.opsi.some(function(o){return OPT_LOCK.test(String(o))})}
+function makePo(test){var po={};test.questions.forEach(function(q,i){var t=qtype(q);if((t==='pg'||t==='cb')&&q.opsi.length>2&&!lockedOpts(q))po[i]=shuffle(q.opsi.map(function(_,k){return k}))});return po}
+function validPo(po,t){var o={};if(po&&typeof po==='object')t.questions.forEach(function(q,i){var p=po[i];if(Array.isArray(p)&&validOrder(p,q.opsi.length))o[i]=p});return o}
+function choiceOrd(q,qi){return(R&&R.po&&R.po[qi])||q.opsi.map(function(_,k){return k})}
 function validOrder(o,n){if(!Array.isArray(o)||o.length!==n)return false;var seen={};for(var i=0;i<n;i++){if(typeof o[i]!=='number'||o[i]<0||o[i]>=n||seen[o[i]])return false;seen[o[i]]=1}return true}
 /* ----- simpan otomatis di HP peserta ----- */
 function draftKey(info){return 'bw_draft_'+info.s+'_'+info.k}
 function saveDraft(){
   if(!R||R.ctx!=='guest'||!R.test)return;
   if(!(R.step==='q'||(R.step==='done'&&!R.res)))return;
-  LS.set(draftKey(R.info),JSON.stringify({v:1,nama:R.nama,kode:R.kode,rid:R.rid,a:R.a,order:R.order,idx:R.idx,f:Object.keys(R.flag||{}).map(Number),mulai:R.mulai,done:R.step==='done',n:R.test.questions.length,t:Date.now()}));
+  LS.set(draftKey(R.info),JSON.stringify({v:1,nama:R.nama,kode:R.kode,rid:R.rid,a:R.a,order:R.order,po:R.po,idx:R.idx,f:Object.keys(R.flag||{}).map(Number),mulai:R.mulai,done:R.step==='done',n:R.test.questions.length,t:Date.now()}));
 }
 function clearDraft(info){LS.del(draftKey(info||R.info))}
 function loadDraft(info){
@@ -967,7 +976,7 @@ function renderRunner(){
     var answered=0;t.questions.forEach(function(qq,i){if(isAns(qq,R.a[i]))answered++});var nw=answered/total*100,pw=R.pw==null?0:R.pw;R.pw=nw;
     var body;
     if(ty==='teks')body='<textarea class="rt" id="rtext" data-rt="1" maxlength="500" placeholder="Tulis jawaban Anda (boleh dikosongkan)">'+esc(R.a[qi])+'</textarea>';
-    else body=q.opsi.map(function(o,oi){return '<button class="choice '+(isSel(ty,R.a[qi],oi)?'sel':'')+'" data-act="rpick" data-oi="'+oi+'"><span class="let">'+(ty==='survei'&&q.skala?(oi+1):String.fromCharCode(65+oi))+'</span><span>'+esc(o)+'</span></button>'}).join('');
+    else body=choiceOrd(q,qi).map(function(oi,pos){var o=q.opsi[oi];return '<button class="choice '+(isSel(ty,R.a[qi],oi)?'sel':'')+'" data-act="rpick" data-oi="'+oi+'"><span class="let">'+(ty==='survei'&&q.skala?(oi+1):String.fromCharCode(65+pos))+'</span><span>'+esc(o)+'</span></button>'}).join('');
     h+=banner+'<div class="card"><div class="row between small muted"><span>Soal '+(R.idx+1)+' dari '+total+'</span><span>'+(R.menit?'<span id="tmr" class="tmr">⏱ --:--</span> · ':'')+'<span id="cnt">⭐ '+answered+'/'+total+' terjawab</span></span></div><div class="prog"><i id="pgb" class="'+(nw?'':'z')+'" style="width:'+nw+'%;--from:'+pw+'%"></i></div><div class="mrow"><div class="mile" id="mil">'+milestone(answered,total)+'</div><button type="button" class="flagb'+(R.flag&&R.flag[qi]?' on':'')+'" data-act="rflag" aria-pressed="'+!!(R.flag&&R.flag[qi])+'">🚩 Ragu-ragu</button></div>'+
     (ty==='cb'?'<span class="tagsv">Pilih semua jawaban yang benar</span>':ty!=='pg'?'<span class="tagsv">Survei · tidak dinilai</span>':'')+
     '<div class="qtext">'+nl(q.teks)+'</div>'+body+
@@ -1054,7 +1063,7 @@ function doFinish(){
 }
 function beginQuestions(test){
   R.test=test;R.a=test.questions.map(function(q){var t=qtype(q);return t==='teks'?'':t==='cb'?[]:-1});
-  R.order=test.questions.map(function(_,i){return i});if(test.acak)shuffle(R.order);
+  R.order=test.questions.map(function(_,i){return i});R.po={};if(test.acak){shuffle(R.order);R.po=makePo(test)}
   R.idx=0;R.flag={};R.step='q';R.busy=false;R.draft=null;R.sv=null;R.svSent=false;R.svSending=false;R.menit=test.menit||0;R.mulai=Date.now();R.fin=0;
   if(!test.questions.length){R.step='done';R.fin=Date.now();R.menit=0;if(R.ctx==='guest'){submitRun();return}renderRunner();return}
   saveDraft();renderRunner();window.scrollTo(0,0);
@@ -1182,7 +1191,7 @@ var H={
     api({a:'getTest',s:r.info.s,k:r.info.k,kode:r.kode}).then(function(j){
       if(R!==r)return;var t=j.test,n=t.questions.length;
       if(d.n!==n||d.a.length!==n||!validOrder(d.order,n)){clearDraft(r.info);r.draft=null;r.busy=false;r.err='Soal sudah berubah sejak jawaban disimpan. Silakan mulai dari awal.';renderRunner();return}
-      r.test=t;r.a=d.a;r.flag={};(Array.isArray(d.f)?d.f:[]).forEach(function(k){if(k>=0&&k<n)r.flag[k]=true});r.order=d.order;r.idx=Math.max(0,Math.min(d.idx|0,n-1));r.rid=d.rid||r.rid;r.mulai=d.mulai||Date.now();r.menit=t.menit||0;r.draft=null;r.busy=false;r.fin=0;
+      r.test=t;r.a=d.a;r.flag={};(Array.isArray(d.f)?d.f:[]).forEach(function(k){if(k>=0&&k<n)r.flag[k]=true});r.order=d.order;r.po=validPo(d.po,t);r.idx=Math.max(0,Math.min(d.idx|0,n-1));r.rid=d.rid||r.rid;r.mulai=d.mulai||Date.now();r.menit=t.menit||0;r.draft=null;r.busy=false;r.fin=0;
       if(d.done||timeUp(r)){r.fin=timeUp(r)?r.mulai+r.menit*60000:Date.now();r.step='done';saveDraft();submitRun();return}
       r.step='q';renderRunner();window.scrollTo(0,0);
     }).catch(function(e){if(R!==r)return;r.busy=false;r.err=e.message;renderRunner()});
@@ -1244,7 +1253,22 @@ var H={
   }
 };
 var C={
-  hfilter:function(el){S.sel=el.value;render()}
+  hfilter:function(el){S.sel=el.value;render()},
+  qtype:function(el){
+    var q=S.ed.questions[+el.dataset.qi],to=el.value,from=edMode(q);
+    if(to===from)return;
+    if(to==='bs'){
+      var isi=q.opsi.some(function(o){return String(o).trim()!==''});
+      if(isi&&!confirm('Pilihan jawaban yang sudah ditulis akan diganti menjadi Benar/Salah dan kunci direset. Lanjutkan?')){render();return}
+      q.tipe='pg';q.opsi=['Benar','Salah'];q.kunci=-1;
+    }else{
+      var k=q.kunci;
+      if(from==='bs'){q.opsi=['','','',''];k=to==='cb'?[]:-1}
+      if(to==='cb'){q.tipe='cb';q.kunci=Array.isArray(k)?k:(typeof k==='number'&&k>=0?[k]:[])}
+      else{q.tipe='pg';if(Array.isArray(k)){if(k.length>1)toast('Kunci diambil dari jawaban benar pertama saja');q.kunci=k.length?k[0]:-1}else q.kunci=k}
+    }
+    S.dirty=true;render();
+  }
 };
 document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var h=H[b.dataset.act];if(h){e.preventDefault();h(b,e)}});
 document.addEventListener('input',function(e){var d=e.target.dataset;if(!d)return;if(d.sv!==undefined&&R&&R.step==='survey'){R.sv[+d.sv]=e.target.value;return}if(e.target.id==='npq'){var q=e.target.value.trim().toLowerCase(),n=0;document.querySelectorAll('#npick .npi').forEach(function(x){var ok=!q||x.dataset.q.indexOf(q)>-1;x.hidden=!ok;if(ok)n++});var em=$('#npick .npe');if(em)em.hidden=n>0;return}if(d.rt&&R&&R.step==='q'){var qi=R.order[R.idx];R.a[qi]=e.target.value;saveDraft();var dt=document.querySelectorAll('.dot')[R.idx];if(dt&&!dt.classList.contains('cur'))dt.classList.toggle('done',e.target.value.trim()!=='');return}if(d.f||d.sf)onEdInput(e.target)});
