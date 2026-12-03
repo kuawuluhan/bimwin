@@ -142,6 +142,34 @@ textarea.rt{min-height:140px;margin-top:12px}
 .rk-sum td:first-child{width:62%}.rk-note{color:#444;font-size:11.5px;margin:4px 0}
 .rk-ttd{display:flex;justify-content:space-around;margin-top:26px;text-align:center;page-break-inside:avoid}.rk-sp{height:64px}
 body.rk-open{overflow:hidden}
+.badge.sv{background:var(--warn);color:var(--warnx)}
+.svh{border-top:5px solid var(--gold)}.svico{font-size:2.4rem}
+.svq2 .svn{font-size:.76rem;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.svq2 .choice.sel{border-color:var(--gold);background:var(--warn)}.svq2 .choice.sel .let{background:var(--gold);color:#3a2d00}
+.fl{display:block;font-weight:600;font-size:.9rem;color:var(--mu);margin:14px 0 6px}
+.picker{width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:54px;border:1.5px solid var(--bd);border-radius:14px;background:var(--field);color:var(--tx);font:inherit;font-size:1rem;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.picker:hover{border-color:var(--pri)}.picker:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.picker .ph{flex:1;color:var(--mu)}.picker .nm{flex:1;font-weight:600}.picker .chev{color:var(--mu);font-size:.9rem}
+.picker .av,.npi .av{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri-d));color:#fff;font-weight:700;font-size:.78rem;display:flex;align-items:center;justify-content:center;letter-spacing:.02em}
+#npick{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,20,14,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:npf .18s ease}
+.npbox{width:100%;max-width:440px;max-height:78vh;display:flex;flex-direction:column;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;animation:npz .22s cubic-bezier(.2,.9,.3,1.15)}
+.nph{display:flex;justify-content:space-between;align-items:center;padding:14px 12px 8px 20px;font-size:1.05rem}
+#npq{display:block;width:calc(100% - 32px);margin:0 16px 8px;padding:11px 14px;border:1.5px solid var(--bd);border-radius:12px;background:var(--field);color:var(--tx);font:inherit;font-size:.95rem}
+#npq:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-l)}
+.npl{overflow:auto;padding:6px 10px 12px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.npi{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1.5px solid transparent;border-radius:14px;background:transparent;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.npi[hidden],.npe[hidden]{display:none}
+.npi:hover,.npi:focus-visible{background:var(--pri-l);outline:none}
+.npi.sel{border-color:var(--pri);background:var(--pri-l)}
+.npi .nm{flex:1;font-weight:600;font-size:.95rem;line-height:1.3}.npi .ck{color:var(--pri);font-weight:800;opacity:0}.npi.sel .ck{opacity:1}
+.npe{text-align:center;color:var(--mu);padding:18px}
+body.np-open{overflow:hidden}
+@keyframes npf{from{opacity:0}}@keyframes npz{from{opacity:0;transform:scale(.94) translateY(10px)}}
+@media(prefers-reduced-motion:reduce){#npick,.npbox{animation:none}}
+
+.cek.tb{border-left:5px solid var(--gold);font-weight:600;line-height:1.45}
+.cek.ok{background:var(--okl);border-color:var(--ok);color:var(--ok)}.cek.ok b{color:var(--tx)}
+.cek.bad{background:var(--badl);border-color:var(--bad);color:var(--bad);font-weight:600}
 @media print{
  body.pr>*:not(#rekap),body.pq>*:not(#modal){display:none!important}
  body.pr #rekap{position:static;background:#fff;overflow:visible}body.pr .rk-bar{display:none}
@@ -338,14 +366,19 @@ function failToast(e){if(e&&e.auth){doLogout();toast(e.message)}else toast((e&&e
 var S={mode:'home',tab:'sesi',pakets:null,sesis:null,results:null,loading:false,err:null,
   ed:null,dirty:false,sed:null,sdirty:false,sel:'',guest:{list:null,err:null,loading:false,filter:''}};
 var R=null;
-var qtype=function(q){return q.tipe==='survei'?'survei':q.tipe==='teks'?'teks':'pg'};
-var scoredN=function(t){return t.questions.filter(function(q){return qtype(q)==='pg'}).length};
-var scoreOf=function(t,a){var b=0;t.questions.forEach(function(q,i){if(qtype(q)==='pg'&&a[i]===q.kunci)b++});return b};
-var isAns=function(q,v){return qtype(q)==='teks'?String(v==null?'':v).trim()!=='':(v!==-1&&v!=null)};
+var qtype=function(q){return q.tipe==='survei'||q.tipe==='teks'||q.tipe==='cb'?q.tipe:'pg'};
+var scored=function(q){var t=qtype(q);return t==='pg'||t==='cb'};
+var sameSet=function(a,b){return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.slice().sort().join()===b.slice().sort().join()};
+var isRight=function(q,a,k){if(k===undefined)k=q.kunci;return qtype(q)==='cb'?sameSet(a,k):a===k};
+var isSel=function(ty,v,oi){return ty==='cb'?Array.isArray(v)&&v.indexOf(oi)>-1:v===oi};
+var optTxt=function(q,v){if(qtype(q)==='cb')return Array.isArray(v)&&v.length?v.map(function(i){return esc(q.opsi[i])}).join('; '):'<i>tidak dijawab</i>';return v>=0?esc(q.opsi[v]):'<i>tidak dijawab</i>'};
+var scoredN=function(t){return t.questions.filter(function(q){return scored(q)}).length};
+var scoreOf=function(t,a){var b=0;t.questions.forEach(function(q,i){if(scored(q)&&isRight(q,a[i]))b++});return b};
+var isAns=function(q,v){var t=qtype(q);return t==='teks'?String(v==null?'':v).trim()!=='':t==='cb'?(Array.isArray(v)&&v.length>0):(v!==-1&&v!=null)};
 var fz=function(n){return n==null?'–':fmt(n)};
 var mmss=function(s){s=Math.max(0,s);var m=Math.floor(s/60),x=s%60;return (m<10?'0':'')+m+':'+(x<10?'0':'')+x};
 var pairN=function(s){return (s.grup||[]).filter(function(g){return g.length===2}).length};
-var svN=function(p){var n=p.questions.filter(function(q){return qtype(q)!=='pg'}).length;return n?' ('+n+' survei)':''};
+var svN=function(p){var n=p.questions.filter(function(q){return !scored(q)}).length;return n?' ('+n+' survei)':''};
 var findPaket=function(id){return (S.pakets||[]).find(function(p){return p.id===id})};
 var findSesi=function(id){return (S.sesis||[]).find(function(s){return s.id===id})};
 var editing=function(){return (S.tab==='pedit'&&S.dirty)||(S.tab==='sedit'&&S.sdirty)};
@@ -481,13 +514,14 @@ function paketView(){
   }).join('');
   return '<div class="row between" style="margin-bottom:12px"><h2>Paket Soal</h2><button class="btn primary" data-act="pnew">+ Paket baru</button></div><p class="muted small" style="margin-top:0">Paket dibuat sekali, lalu dipilih oleh sesi mana pun. Mengubah soal berlaku untuk sesi berikutnya. Nilai yang sudah tercatat tidak berubah.</p>'+(cards||'<div class="card muted">Belum ada paket soal. Klik “+ Paket baru”.</div>');
 }
-var TIPE_LBL={pg:'Pilihan ganda',survei:'Survei · tanpa nilai',teks:'Isian saran · tanpa nilai'};
+var TIPE_LBL={pg:'Pilihan ganda',cb:'Pilihan ganda · banyak jawaban benar',survei:'Survei · hanya posttest',teks:'Isian saran · hanya posttest'};
 function newQ(type){
   var b={id:nid('q'),tipe:'pg',teks:'',opsi:['','','',''],kunci:-1,penjelasan:''};
   if(type==='bs')b.opsi=['Benar','Salah'];
   else if(type==='survei'){b.tipe='survei';b.opsi=['','',''];b.skala=false}
   else if(type==='skala'){b.tipe='survei';b.skala=true;b.opsi=['Sangat kurang','Kurang','Cukup','Baik','Sangat baik']}
   else if(type==='teks'){b.tipe='teks';b.opsi=[]}
+  else if(type==='cb'){b.tipe='cb';b.kunci=[]}
   return b;
 }
 function edView(){
@@ -503,11 +537,11 @@ function edView(){
     if(ty==='teks'){
       body='<div class="hint">Peserta mengetik jawaban singkat (maksimal 500 huruf). Boleh dikosongkan, tidak dinilai.</div>';
     }else{
-      body='<div class="hint">'+(ty==='pg'?'Pilih bulatan di sebelah kiri untuk menandai <b>jawaban yang benar</b>.':'Tidak ada jawaban benar atau salah. Hasilnya dirangkum per pilihan.')+'</div>'+
-      q.opsi.map(function(o,oi){return '<div class="opt">'+(ty==='pg'?'<input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'>':'<span class="bul">'+(oi+1)+'</span>')+'<input type="text" data-f="opt" data-qi="'+qi+'" data-oi="'+oi+'" value="'+esc(o)+'" placeholder="Pilihan '+String.fromCharCode(65+oi)+'"><button class="btn sm ghost danger" data-act="delopt" data-qi="'+qi+'" data-oi="'+oi+'">×</button></div>'}).join('')+
+      body='<div class="hint">'+(ty==='pg'?'Pilih bulatan di sebelah kiri untuk menandai <b>jawaban yang benar</b>.':ty==='cb'?'Centang <b>semua jawaban yang benar</b> (boleh lebih dari satu). Peserta benar bila pilihannya sama persis dengan kunci.':'Tidak ada jawaban benar atau salah. Hasilnya dirangkum per pilihan.')+'</div>'+
+      q.opsi.map(function(o,oi){return '<div class="opt">'+(ty==='cb'?'<input type="checkbox" data-f="kuncicb" data-qi="'+qi+'" data-oi="'+oi+'" '+(Array.isArray(q.kunci)&&q.kunci.indexOf(oi)>-1?'checked':'')+'>':ty==='pg'?'<input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'>':'<span class="bul">'+(oi+1)+'</span>')+'<input type="text" data-f="opt" data-qi="'+qi+'" data-oi="'+oi+'" value="'+esc(o)+'" placeholder="Pilihan '+String.fromCharCode(65+oi)+'"><button class="btn sm ghost danger" data-act="delopt" data-qi="'+qi+'" data-oi="'+oi+'">×</button></div>'}).join('')+
       '<div class="actions"><button class="btn sm" data-act="addopt" data-qi="'+qi+'">+ Pilihan</button></div>'+
       (ty==='survei'?'<label class="chk"><input type="checkbox" data-f="skala" data-qi="'+qi+'" '+(q.skala?'checked':'')+'>Hitung rata-rata (urutan pilihan = nilai 1, 2, 3, …)</label>':'')+
-      (ty==='pg'?'<label>Pembahasan (opsional, tampil di posttest)<textarea data-f="penj" data-qi="'+qi+'" placeholder="Penjelasan yang tampil setelah posttest selesai">'+esc(q.penjelasan||'')+'</textarea></label>':'');
+      (ty==='pg'||ty==='cb'?'<label>Pembahasan (opsional, tampil di posttest)<textarea data-f="penj" data-qi="'+qi+'" placeholder="Penjelasan yang tampil setelah posttest selesai">'+esc(q.penjelasan||'')+'</textarea></label>':'');
     }
     return '<div class="card q"><div class="qh"><span class="qn"><span class="num">'+(qi+1)+'</span>'+TIPE_LBL[ty]+'</span><span><button class="btn sm ghost" data-act="upq" data-qi="'+qi+'">↑</button><button class="btn sm ghost" data-act="downq" data-qi="'+qi+'">↓</button><button class="btn sm ghost danger" data-act="delq" data-qi="'+qi+'">🗑</button></span></div>'+
     '<textarea data-f="teks" data-qi="'+qi+'" placeholder="Tulis pertanyaan...">'+esc(q.teks)+'</textarea>'+body+'</div>';
@@ -516,9 +550,9 @@ function edView(){
   '<div class="card"><label>Judul paket<input type="text" data-f="meta" data-k="judul" value="'+esc(t.judul)+'" placeholder="Contoh: Soal Bimbingan Perkawinan (Dasar)"></label>'+
   '<label>Petunjuk untuk peserta (opsional)<textarea data-f="meta" data-k="deskripsi" placeholder="Contoh: Kerjakan sendiri-sendiri tanpa membuka catatan. Pilih satu jawaban paling tepat.">'+esc(t.deskripsi)+'</textarea></label>'+
   '<label class="chk"><input type="checkbox" data-f="meta" data-k="acak" '+(t.acak?'checked':'')+'>Acak urutan soal</label>'+
-  '<div class="cek info"><b>Yang dilihat peserta setelah selesai:</b><br>• <b>Pretest</b>: hanya nilai.<br>• <b>Posttest</b>: nilai + benar/salah tiap soal, jawaban yang benar, dan pembahasan (jika diisi).<br>Soal survei dan isian saran tidak ikut dinilai.</div></div>'+
+  '<div class="cek info"><b>Yang dilihat peserta setelah selesai:</b><br>• <b>Pretest</b>: hanya nilai.<br>• <b>Posttest</b>: nilai + benar/salah tiap soal, jawaban yang benar, dan pembahasan (jika diisi).<br>Soal survei dan isian saran <b>hanya tampil di posttest</b>, di halaman terpisah setelah nilai muncul, dan tidak ikut dinilai.</div></div>'+
   '<div class="row between" style="margin-bottom:8px"><h3>Soal ('+t.questions.length+')</h3><button class="btn sm" data-act="bulk">📋 Tempel banyak soal</button></div>'+qs+
-  '<div class="card"><div class="muted small" style="margin-bottom:8px">Soal bernilai</div><div class="actions" style="margin:0 0 14px"><button class="btn" data-act="addq" data-type="pg">+ Pilihan ganda</button><button class="btn" data-act="addq" data-type="bs">+ Benar/Salah</button></div><div class="muted small" style="margin-bottom:8px">Soal survei (tanpa kunci, tidak dinilai)</div><div class="actions" style="margin:0"><button class="btn" data-act="addq" data-type="skala">+ Skala 1–5</button><button class="btn" data-act="addq" data-type="survei">+ Pilihan survei</button><button class="btn" data-act="addq" data-type="teks">+ Isian saran</button></div></div>'+
+  '<div class="card"><div class="muted small" style="margin-bottom:8px">Soal bernilai</div><div class="actions" style="margin:0 0 14px"><button class="btn" data-act="addq" data-type="pg">+ Pilihan ganda</button><button class="btn" data-act="addq" data-type="bs">+ Benar/Salah</button><button class="btn" data-act="addq" data-type="cb">+ Banyak jawaban benar</button></div><div class="muted small" style="margin-bottom:8px">Soal survei (tanpa kunci, tidak dinilai, hanya tampil di posttest setelah nilai)</div><div class="actions" style="margin:0"><button class="btn" data-act="addq" data-type="skala">+ Skala 1–5</button><button class="btn" data-act="addq" data-type="survei">+ Pilihan survei</button><button class="btn" data-act="addq" data-type="teks">+ Isian saran</button></div></div>'+
   '<div class="card"><div class="actions" style="margin:0 0 10px"><button class="btn sm" data-act="pvedpre">👁️ Pratinjau pretest</button><button class="btn sm" data-act="pvedpost">👁️ Pratinjau posttest</button></div><button class="btn primary block" data-act="psave" style="margin:0">💾 Simpan paket</button></div>';
 }
 function validatePaket(t){
@@ -530,6 +564,7 @@ function validatePaket(t){
       if(q.opsi.length<2)return 'Soal '+(i+1)+': minimal 2 pilihan';
       if(q.opsi.some(function(o){return !o.trim()}))return 'Soal '+(i+1)+': ada pilihan yang kosong (isi atau hapus)';
     }
+    if(ty==='cb'&&!(Array.isArray(q.kunci)&&q.kunci.length))return 'Soal '+(i+1)+': centang minimal satu jawaban yang benar';
     if(ty==='pg'&&(q.kunci<0||q.kunci>=q.opsi.length))return 'Soal '+(i+1)+': kunci jawaban belum dipilih';
   }return null;
 }
@@ -538,11 +573,12 @@ function parseBulk(txt){
   txt.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean).forEach(function(l){
     var m;
     if(cur&&(m=l.match(/^(?:pembahasan|penjelasan|alasan)\s*:\s*(.*)$/i))){cur.penjelasan=m[1];return}
-    if(cur&&(m=l.match(/^(?:kunci|jawaban)\s*:\s*([A-Fa-f])\b/i))){cur.kunci=m[1].toUpperCase().charCodeAt(0)-65;return}
-    if(cur&&(m=l.match(/^([A-Fa-f])[\.\)]\s+(.*)$/))){var t=m[2],ok=false;if(/\*\s*$/.test(t)){ok=true;t=t.replace(/\s*\*\s*$/,'')}cur.opsi.push(t);if(ok)cur.kunci=cur.opsi.length-1;return}
-    if((m=l.match(/^(?:\d+|[Ss]oal\s*\d*)[\.\)]\s*(.*)$/))){cur={id:nid('q'),tipe:'pg',teks:m[1],opsi:[],kunci:-1,penjelasan:''};qs.push(cur);return}
+    if(cur&&(m=l.match(/^(?:kunci|jawaban)\s*:\s*([A-Fa-f](?:\s*[,&;\/]\s*[A-Fa-f])*)\b/i))){cur.marks=m[1].toUpperCase().match(/[A-F]/g).map(function(c){return c.charCodeAt(0)-65});return}
+    if(cur&&(m=l.match(/^([A-Fa-f])[\.\)]\s+(.*)$/))){var t=m[2],ok=false;if(/\*\s*$/.test(t)){ok=true;t=t.replace(/\s*\*\s*$/,'')}cur.opsi.push(t);if(ok)cur.marks.push(cur.opsi.length-1);return}
+    if((m=l.match(/^(?:\d+|[Ss]oal\s*\d*)[\.\)]\s*(.*)$/))){cur={id:nid('q'),tipe:'pg',teks:m[1],opsi:[],kunci:-1,penjelasan:'',marks:[]};qs.push(cur);return}
     if(cur&&!cur.opsi.length)cur.teks+=' '+l;
   });
+  qs.forEach(function(q){var mk=q.marks.filter(function(v,i,a){return a.indexOf(v)===i&&v<q.opsi.length}).sort(function(a,b){return a-b});if(mk.length>1){q.tipe='cb';q.kunci=mk}else if(mk.length===1)q.kunci=mk[0];delete q.marks});
   return qs.filter(function(q){return q.opsi.length>=2});
 }
 function onEdInput(el){
@@ -556,6 +592,7 @@ function onEdInput(el){
   else if(d.f==='opt')q.opsi[+d.oi]=el.value;
   else if(d.f==='kunci')q.kunci=+el.value;
   else if(d.f==='skala')q.skala=el.checked;
+  else if(d.f==='kuncicb'){var ks=Array.isArray(q.kunci)?q.kunci:[],oi2=+d.oi,ix=ks.indexOf(oi2);if(el.checked&&ix<0)ks.push(oi2);if(!el.checked&&ix>-1)ks.splice(ix,1);ks.sort(function(a,b){return a-b});q.kunci=ks}
 }
 
 /* ----- hasil ----- */
@@ -582,7 +619,7 @@ function surveyData(ss,k){
   var rs=stageRes(ss.id,k).filter(function(r){return r.a&&r.a.length===p.questions.length});
   var out=[];
   p.questions.forEach(function(q,i){
-    var ty=qtype(q);if(ty==='pg')return;
+    var ty=qtype(q);if(scored(q))return;
     if(ty==='teks'){out.push({q:q,i:i,teks:rs.map(function(r){return {nama:r.nama,t:String(r.a[i]||'')}}).filter(function(x){return x.t})});return}
     var counts=q.opsi.map(function(){return 0}),n=0,sum=0;
     rs.forEach(function(r){var v=r.a[i];if(typeof v==='number'&&v>=0&&v<counts.length){counts[v]++;n++;sum+=v+1}});
@@ -607,7 +644,7 @@ function weakest(ss,k,n){
   var valid=stageRes(ss.id,k).filter(function(r){return r.a&&r.a.length===p.questions.length});
   if(!valid.length)return [];
   var arr=[];
-  p.questions.forEach(function(q,i){if(qtype(q)!=='pg')return;var c=valid.filter(function(r){return r.a[i]===q.kunci}).length;arr.push({no:i+1,teks:q.teks,pc:Math.round(c/valid.length*100)})});
+  p.questions.forEach(function(q,i){if(!scored(q))return;var c=valid.filter(function(r){return isRight(q,r.a[i])}).length;arr.push({no:i+1,teks:q.teks,pc:Math.round(c/valid.length*100)})});
   arr.sort(function(a,b){return a.pc-b.pc});
   return arr.slice(0,n);
 }
@@ -642,9 +679,9 @@ function hasilView(){
     if(!p||!rs.length)return;
     var valid=rs.filter(function(r){return r.a&&r.a.length===p.questions.length});
     if(!valid.length)return;
-    var lines=p.questions.map(function(q,i){if(qtype(q)!=='pg')return '';var c=valid.filter(function(r){return r.a[i]===q.kunci}).length;var pc=c/valid.length*100;var s=q.teks.length>70?q.teks.slice(0,70)+'…':q.teks;return '<div class="qa"><div>'+(i+1)+'. '+esc(s)+'</div><div class="bar"><i style="width:'+pc+'%"></i></div><b>'+Math.round(pc)+'%</b></div>'}).join('');
+    var lines=p.questions.map(function(q,i){if(!scored(q))return '';var c=valid.filter(function(r){return isRight(q,r.a[i])}).length;var pc=c/valid.length*100;var s=q.teks.length>70?q.teks.slice(0,70)+'…':q.teks;return '<div class="qa"><div>'+(i+1)+'. '+esc(s)+'</div><div class="bar"><i style="width:'+pc+'%"></i></div><b>'+Math.round(pc)+'%</b></div>'}).join('');
     if(lines)h+='<div class="card"><h3>Persentase benar per soal — '+jl(jk(k))+'</h3>'+lines+'</div>';
-    var sv=surveyData(ss,k);
+    var sv=k==='post'?surveyData(ss,k):[];
     if(sv.length)h+='<div class="card"><h3>Hasil survei — '+jl(jk(k))+'</h3>'+surveyHTML(sv,true)+'</div>';
   });
   var all=S.results.filter(function(r){return r.sesiId===sel}).sort(function(a,b){return b.waktu-a.waktu});
@@ -700,7 +737,7 @@ function rekapHTML(ss){
     h+='<h3 class="rk-h">Materi yang perlu diperkuat</h3><div class="rk-note" style="margin-top:0">Lima soal dengan persentase benar terendah ('+wkL+').</div><table class="rk-t"><thead><tr><th>Soal</th><th>Pertanyaan</th><th>% benar</th></tr></thead><tbody>'+wk.map(function(w){return '<tr><td>'+w.no+'</td><td>'+esc(w.teks)+'</td><td>'+w.pc+'%</td></tr>'}).join('')+'</tbody></table>';
   }
   ['pre','post'].forEach(function(k){
-    var sv=surveyData(ss,k);
+    var sv=k==='post'?surveyData(ss,k):[];
     if(sv.length)h+='<h3 class="rk-h">Ringkasan survei — '+jl(jk(k))+'</h3>'+surveyHTML(sv,false);
   });
   h+='<div class="rk-ttd"><div><div>Mengetahui,</div><div class="rk-sp"></div><div>(................................)</div></div><div><div>Pembimbing,</div><div class="rk-sp"></div><div>(................................)</div></div></div>';
@@ -720,7 +757,7 @@ function setView(){
 /* ===== RUNNER (pengerjaan soal) ===== */
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 var TM=null;
-function stopTimer(){if(TM){clearInterval(TM);TM=null}}
+function stopTimer(){closePick();if(TM){clearInterval(TM);TM=null}}
 function validOrder(o,n){if(!Array.isArray(o)||o.length!==n)return false;var seen={};for(var i=0;i<n;i++){if(typeof o[i]!=='number'||o[i]<0||o[i]>=n||seen[o[i]])return false;seen[o[i]]=1}return true}
 /* ----- simpan otomatis di HP peserta ----- */
 function draftKey(info){return 'bw_draft_'+info.s+'_'+info.k}
@@ -748,6 +785,8 @@ function tickTimer(){
   var el=$('#tmr'),s=Math.ceil(left/1000);
   if(el){el.textContent='⏱ '+mmss(s);el.classList.toggle('warn',s<=60)}
 }
+function initials(n){var w=String(n).trim().split(/\s+/);return esc((w[0][0]||'')+(w.length>1?w[1][0]:''))}
+function closePick(){var o=$('#npick');if(o)o.remove();document.body.classList.remove('np-open')}
 function startRunner(o){
   R={ctx:o.ctx,info:o.info,test:o.test||null,step:'intro',nama:'',kode:'',idx:0,a:[],order:null,rid:nid('r'),res:null,sending:false,err:null,busy:false,menit:0,mulai:0,fin:0,draft:o.ctx==='guest'?loadDraft(o.info):null};
   renderRunner();window.scrollTo(0,0);
@@ -763,35 +802,48 @@ function renderRunner(){
     }else{
       if(daftar){
         var names=(info.peserta||[]).slice().sort(function(a,b){return a.localeCompare(b,'id')});
-        f='<label>Nama Anda<select id="rnama"><option value="">— Pilih nama Anda —</option>'+names.map(function(n){return '<option value="'+esc(n)+'" '+(R.nama===n?'selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label><div class="hint">Nama Anda tidak ada? Hubungi pembimbing.</div>';
+        f='<div class="fl">Nama Anda</div><input type="hidden" id="rnama" value="'+esc(R.nama)+'"><button type="button" class="picker" data-act="npick" aria-haspopup="dialog">'+(R.nama?'<span class="av">'+initials(R.nama)+'</span><span class="nm">'+esc(R.nama)+'</span>':'<span class="ph">Pilih nama Anda</span>')+'<span class="chev">▾</span></button><div class="hint">Nama Anda tidak ada? Hubungi pembimbing.</div>';
       }else f='<label>Nama lengkap<input id="rname" type="text" data-enter="rstart" placeholder="Tulis nama Anda" autocomplete="name" maxlength="80" value="'+esc(R.nama)+'"></label><div class="hint">Tulis nama yang sama saat pretest dan posttest.</div>';
       if(info.needKode&&guest&&!daftar)f+='<label>Kode akses<input id="rkode" type="text" data-enter="rstart" placeholder="Dari pembimbing" autocomplete="off" value="'+esc(R.kode)+'"></label>';
     }
     var dr=R.draft,drh='';
     if(dr&&!R.busy){
-      var done=0;dr.a.forEach(function(v){if(v!==-1&&v!=='')done++});
-      drh='<div class="cek warn"><b>Ada jawaban tersimpan di HP ini</b><br>'+esc(dr.nama)+' · '+done+' dari '+dr.n+' soal terjawab · '+fdate(dr.t)+'<div class="actions"><button class="btn primary sm" data-act="rresume">Lanjutkan</button><button class="btn sm" data-act="rfresh">Mulai dari awal</button></div></div>';
+      var done=0;dr.a.forEach(function(v){if(Array.isArray(v)?v.length:(v!==-1&&v!==''))done++});
+      drh='<div class="cek ok"><b>Ada jawaban tersimpan di HP ini</b><br>'+esc(dr.nama)+' · '+done+' dari '+dr.n+' soal terjawab · '+fdate(dr.t)+'<div class="actions"><button class="btn primary sm" data-act="rresume">Lanjutkan</button><button class="btn sm" data-act="rfresh">Mulai dari awal</button></div></div>';
     }
-    h+=banner+'<div class="card"><span class="badge '+info.jenis+'">'+jl(info.jenis)+'</span><h1>'+esc(info.judul)+'</h1>'+(info.sesiNama?'<div class="muted small">'+esc(info.sesiNama)+'</div>':'')+(info.deskripsi?'<p class="desc">'+nl(info.deskripsi)+'</p>':'')+'<p class="muted small">'+info.n+' soal</p>'+
-    (info.menit?'<div class="cek info">⏱ Waktu pengerjaan <b>'+info.menit+' menit</b>. Hitung mundur dimulai saat Anda menekan Mulai, dan jawaban terkirim otomatis saat waktu habis.</div>':'')+
-    drh+f+(R.err?'<div class="cek warn">'+esc(R.err)+'</div>':'')+'<button class="btn primary block" data-act="'+(kodeFirst?'rnames':'rstart')+'" '+(R.busy?'disabled':'')+'>'+(R.busy?'Memuat…':(kodeFirst?'Lanjut':'Mulai'))+'</button><button class="btn ghost block" data-act="rexit">← Kembali</button></div>';
+    h+=banner+'<div class="card"><span class="badge '+info.jenis+'">'+jl(info.jenis)+'</span><h1>'+esc(info.judul)+'</h1>'+(info.sesiNama?'<div class="muted small">'+esc(info.sesiNama)+'</div>':'')+(info.deskripsi?'<p class="desc">'+nl(info.deskripsi)+'</p>':'')+'<p class="muted small">'+info.n+' soal'+(info.ns?' · lalu survei singkat setelah nilai muncul':'')+'</p>'+
+    (info.menit?'<div class="cek warn tb">⏱ Waktu pengerjaan <b>'+info.menit+' menit</b>. Hitung mundur dimulai saat Anda menekan Mulai, dan jawaban terkirim otomatis saat waktu habis.</div>':'')+
+    drh+f+(R.err?'<div class="cek bad">'+esc(R.err)+'</div>':'')+'<button class="btn primary block" data-act="'+(kodeFirst?'rnames':'rstart')+'" '+(R.busy?'disabled':'')+'>'+(R.busy?'Memuat…':(kodeFirst?'Lanjut':'Mulai'))+'</button><button class="btn ghost block" data-act="rexit">← Kembali</button></div>';
   }else if(R.step==='q'){
     window.onbeforeunload=function(){return 'Jawaban belum terkirim'};
     var t=R.test,total=t.questions.length,qi=R.order[R.idx],q=t.questions[qi],ty=qtype(q);
     var answered=0;t.questions.forEach(function(qq,i){if(isAns(qq,R.a[i]))answered++});
     var body;
     if(ty==='teks')body='<textarea class="rt" id="rtext" data-rt="1" maxlength="500" placeholder="Tulis jawaban Anda (boleh dikosongkan)">'+esc(R.a[qi])+'</textarea>';
-    else body=q.opsi.map(function(o,oi){return '<button class="choice '+(R.a[qi]===oi?'sel':'')+'" data-act="rpick" data-oi="'+oi+'"><span class="let">'+(ty==='survei'&&q.skala?(oi+1):String.fromCharCode(65+oi))+'</span><span>'+esc(o)+'</span></button>'}).join('');
+    else body=q.opsi.map(function(o,oi){return '<button class="choice '+(isSel(ty,R.a[qi],oi)?'sel':'')+'" data-act="rpick" data-oi="'+oi+'"><span class="let">'+(ty==='survei'&&q.skala?(oi+1):String.fromCharCode(65+oi))+'</span><span>'+esc(o)+'</span></button>'}).join('');
     h+=banner+'<div class="card"><div class="row between small muted"><span>Soal '+(R.idx+1)+' dari '+total+'</span><span>'+(R.menit?'<span id="tmr" class="tmr">⏱ --:--</span> · ':'')+'Terjawab '+answered+'</span></div><div class="prog"><i style="width:'+(R.idx/total*100)+'%"></i></div>'+
-    (ty!=='pg'?'<span class="tagsv">Survei · tidak dinilai</span>':'')+
+    (ty==='cb'?'<span class="tagsv">Pilih semua jawaban yang benar</span>':ty!=='pg'?'<span class="tagsv">Survei · tidak dinilai</span>':'')+
     '<div class="qtext">'+nl(q.teks)+'</div>'+body+
     '<div class="nav2"><button class="btn" data-act="rprev" '+(R.idx===0?'disabled':'')+'>← Sebelumnya</button>'+(R.idx<total-1?'<button class="btn primary" data-act="rnext">Berikutnya →</button>':'<button class="btn primary" data-act="rfinish">Selesai ✓</button>')+'</div>'+
     '<div class="dots">'+R.order.map(function(o,k){return '<button class="dot '+(k===R.idx?'cur':isAns(t.questions[o],R.a[o])?'done':'')+'" data-act="rgo" data-k="'+k+'">'+(k+1)+'</button>'}).join('')+'</div></div>';
+  }else if(R.step==='survey'){
+    window.onbeforeunload=null;
+    var sv=R.test.survei;
+    h+=banner+'<div class="card svh"><span class="badge sv">Survei · tidak dinilai</span><h1>Survei Singkat</h1><p class="muted">Pendapat Anda membantu kami memperbaiki bimbingan berikutnya. Bagian ini tidak mempengaruhi nilai.</p></div>'+
+    sv.map(function(q,si){
+      var ty=qtype(q),body;
+      if(ty==='teks')body='<textarea class="rt" data-sv="'+si+'" maxlength="500" placeholder="Tulis saran Anda (boleh dikosongkan)">'+esc(R.sv[si])+'</textarea>';
+      else body=q.opsi.map(function(o,oi){return '<button class="choice '+(R.sv[si]===oi?'sel':'')+'" data-act="svpick" data-si="'+si+'" data-oi="'+oi+'"><span class="let">'+(q.skala?(oi+1):String.fromCharCode(65+oi))+'</span><span>'+esc(o)+'</span></button>'}).join('');
+      return '<div class="card svq2"><div class="svn">Pertanyaan '+(si+1)+' dari '+sv.length+'</div><div class="qtext">'+nl(q.teks)+'</div>'+body+'</div>';
+    }).join('')+
+    '<div class="card">'+(R.err?'<div class="cek bad">'+esc(R.err)+'</div>':'')+'<button class="btn primary block" data-act="svsend" '+(R.svSending?'disabled':'')+'>'+(R.svSending?'Mengirim…':'Kirim survei')+'</button><button class="btn ghost block" data-act="svback" '+(R.svSending?'disabled':'')+'>← Kembali ke nilai</button></div>';
+  }else if(R.step==='svdone'){
+    h+=banner+'<div class="card svh" style="text-align:center"><div class="svico">🙏</div><h1>Terima kasih atas masukan Anda</h1><p class="muted">Survei sudah tercatat. Semoga ilmunya bermanfaat untuk rumah tangga Anda.</p><button class="btn primary block" data-act="rexit">Selesai</button></div>';
   }else{
     var t2=R.test;
     if(R.ctx==='preview'){
       var sn=scoredN(t2),b=scoreOf(t2,R.a);
-      R.res={benar:b,total:sn,skor:sn?pct(b,sn):null,review:t2.jenis==='posttest'?t2.questions.map(function(q){return qtype(q)==='pg'?{kunci:q.kunci,penjelasan:q.penjelasan}:{kunci:null,penjelasan:''}}):null,pv:true};
+      R.res={benar:b,total:sn,skor:sn?pct(b,sn):null,review:t2.jenis==='posttest'?t2.questions.map(function(q){return scored(q)?{kunci:q.kunci,penjelasan:q.penjelasan}:{kunci:null,penjelasan:''}}):null,pv:true};
     }
     if(R.sending){h+=banner+loadingCard('Mengirim jawaban Anda… jangan tutup halaman ini.')}
     else if(R.err){window.onbeforeunload=function(){return 'Jawaban belum terkirim'};h+='<div class="card"><h3>Jawaban belum terkirim</h3><p class="muted">'+esc(R.err)+'</p><p class="small muted">Jawaban Anda tersimpan di HP ini. Periksa sinyal, lalu coba kirim lagi.</p><button class="btn primary block" data-act="rsubmit">Kirim ulang</button></div>'}
@@ -800,12 +852,14 @@ function renderRunner(){
       h+=banner+'<div class="card" style="text-align:center"><h1>Terima kasih, '+esc(R.nama||'Peserta')+'!</h1>';
       if(res.skor!=null){h+='<div class="score"><b>'+fmt(res.skor)+'</b><span>'+res.benar+' dari '+res.total+' benar</span></div>'}
       else h+='<p class="muted">Jawaban Anda sudah tercatat.</p>';
-      h+='<button class="btn primary block" data-act="rexit">Selesai</button></div>';
+      var svp=t2.survei&&t2.survei.length&&!R.svSent;
+      if(svp)h+='<div class="cek warn tb" style="text-align:left">📝 Satu langkah lagi: isi <b>survei singkat</b> untuk membantu kami memperbaiki bimbingan. Tidak mempengaruhi nilai.</div><button class="btn primary block" data-act="svopen">Lanjut ke survei →</button><button class="btn ghost block" data-act="rexit">Lewati dan selesai</button></div>';
+      else h+='<button class="btn primary block" data-act="rexit">Selesai</button></div>';
       if(res.review){
         var rv=t2.questions.map(function(q,i){
-          if(qtype(q)!=='pg')return '';
-          var a=R.a[i],k=res.review[i].kunci,ok=a===k;
-          return '<div class="rev '+(ok?'ok':'bad')+'"><b>'+(i+1)+'. '+nl(q.teks)+'</b><div>Jawaban Anda: '+(a>=0?esc(q.opsi[a]):'<i>tidak dijawab</i>')+' <span class="vd">'+(ok?'— ✓ jawaban benar':'— ✗ jawaban salah')+'</span></div>'+(ok?'':'<div>Jawaban benar: '+esc(q.opsi[k])+'</div>')+(res.review[i].penjelasan?'<div class="muted">'+nl(res.review[i].penjelasan)+'</div>':'')+'</div>';
+          if(!scored(q))return '';
+          var a=R.a[i],k=res.review[i].kunci,ok=isRight(q,a,k);
+          return '<div class="rev '+(ok?'ok':'bad')+'"><b>'+(i+1)+'. '+nl(q.teks)+'</b><div>Jawaban Anda: '+optTxt(q,a)+' <span class="vd">'+(ok?'— ✓ jawaban benar':'— ✗ jawaban salah')+'</span></div>'+(ok?'':'<div>Jawaban benar: '+optTxt(q,k)+'</div>')+(res.review[i].penjelasan?'<div class="muted">'+nl(res.review[i].penjelasan)+'</div>':'')+'</div>';
         }).join('');
         if(rv)h+='<div class="card"><h3>Pembahasan</h3>'+rv+'</div>';
       }
@@ -814,11 +868,18 @@ function renderRunner(){
   app.innerHTML=h+'</div>';
   if(R.step==='q'&&R.menit)startTimer();else stopTimer();
 }
+function fullAnswers(r){
+  var t=r.test,n=t.total||t.questions.length,f=[];
+  for(var i=0;i<n;i++)f.push(-1);
+  t.questions.forEach(function(q,k){f[q.i!=null?q.i:k]=r.a[k]});
+  (r.sv||[]).forEach(function(v,si){var q=t.survei&&t.survei[si];if(q&&q.i!=null)f[q.i]=v});
+  return f;
+}
 function submitRun(){
   R.sending=true;R.err=null;renderRunner();
   var r=R,fin=r.fin||Date.now(),cap=r.menit?r.menit*60:86400;
   var durasi=r.mulai?Math.max(0,Math.min(Math.round((fin-r.mulai)/1000),cap)):0;
-  api({a:'submit',s:r.info.s,k:r.info.k,kode:r.kode,nama:r.nama,jawaban:r.a.slice(),rid:r.rid,durasi:durasi}).then(function(j){
+  api({a:'submit',s:r.info.s,k:r.info.k,kode:r.kode,nama:r.nama,jawaban:fullAnswers(r),rid:r.rid,durasi:durasi}).then(function(j){
     clearDraft(r.info);
     if(R!==r)return;r.res=j;r.sending=false;renderRunner();window.scrollTo(0,0);
   }).catch(function(e){if(R!==r)return;r.sending=false;r.err=e.message;saveDraft();renderRunner()});
@@ -830,14 +891,17 @@ function finishRunner(){
   if(R.ctx==='guest')submitRun();else{renderRunner();window.scrollTo(0,0)}
 }
 function beginQuestions(test){
-  R.test=test;R.a=test.questions.map(function(q){return qtype(q)==='teks'?'':-1});
+  R.test=test;R.a=test.questions.map(function(q){var t=qtype(q);return t==='teks'?'':t==='cb'?[]:-1});
   R.order=test.questions.map(function(_,i){return i});if(test.acak)shuffle(R.order);
-  R.idx=0;R.step='q';R.busy=false;R.draft=null;R.menit=test.menit||0;R.mulai=Date.now();R.fin=0;
+  R.idx=0;R.step='q';R.busy=false;R.draft=null;R.sv=null;R.svSent=false;R.svSending=false;R.menit=test.menit||0;R.mulai=Date.now();R.fin=0;
+  if(!test.questions.length){R.step='done';R.fin=Date.now();R.menit=0;if(R.ctx==='guest'){submitRun();return}renderRunner();return}
   saveDraft();renderRunner();window.scrollTo(0,0);
 }
 function previewPaket(p,k){
-  var t=clone(p);t.jenis=jk(k);t.menit=0;
-  startRunner({ctx:'preview',info:{s:'',k:k,sesiNama:'',judul:t.judul,jenis:t.jenis,deskripsi:t.deskripsi||'',n:t.questions.length,menit:0,needKode:false,daftar:false,peserta:null},test:t});
+  var t=clone(p),ex=[],sv=[];t.jenis=jk(k);t.menit=0;
+  t.questions.forEach(function(q,i){q.i=i;(scored(q)?ex:sv).push(q)});
+  t.total=t.questions.length;t.questions=ex;t.survei=k==='post'?sv:[];
+  startRunner({ctx:'preview',info:{s:'',k:k,sesiNama:'',judul:t.judul,jenis:t.jenis,deskripsi:t.deskripsi||'',n:ex.length,ns:t.survei.length,menit:0,needKode:false,daftar:false,peserta:null},test:t});
 }
 
 /* ===== HANDLER ===== */
@@ -910,8 +974,8 @@ var H={
   upq:function(b){var i=+b.dataset.qi,a=S.ed.questions;if(i>0){var t=a[i];a[i]=a[i-1];a[i-1]=t;S.dirty=true;render()}},
   downq:function(b){var i=+b.dataset.qi,a=S.ed.questions;if(i<a.length-1){var t=a[i];a[i]=a[i+1];a[i+1]=t;S.dirty=true;render()}},
   addopt:function(b){var q=S.ed.questions[+b.dataset.qi];if(q.opsi.length>=6)return toast('Maksimal 6 pilihan');q.opsi.push('');S.dirty=true;render()},
-  delopt:function(b){var q=S.ed.questions[+b.dataset.qi],oi=+b.dataset.oi;if(q.opsi.length<=2)return toast('Minimal 2 pilihan');q.opsi.splice(oi,1);if(q.kunci===oi)q.kunci=-1;else if(q.kunci>oi)q.kunci--;S.dirty=true;render()},
-  bulk:function(){modal('<h3>Tempel banyak soal</h3><p class="muted small">Format: nomor + soal, lalu pilihan A–F. Beri tanda <b>*</b> di akhir pilihan yang benar. Baris “Pembahasan:” opsional.</p><textarea id="bulktxt" style="min-height:220px" placeholder="1. Apa arti komunikasi yang sehat?\nA. Saling mendengarkan*\nB. Menang sendiri\nC. Diam saja\nPembahasan: Komunikasi sehat butuh mendengar.\n\n2. ..."></textarea><div class="actions"><button class="btn primary" data-act="bulkgo">Tambahkan</button><button class="btn" data-act="closemodal">Batal</button></div>')},
+  delopt:function(b){var q=S.ed.questions[+b.dataset.qi],oi=+b.dataset.oi;if(q.opsi.length<=2)return toast('Minimal 2 pilihan');q.opsi.splice(oi,1);if(Array.isArray(q.kunci))q.kunci=q.kunci.filter(function(k){return k!==oi}).map(function(k){return k>oi?k-1:k});else if(q.kunci===oi)q.kunci=-1;else if(q.kunci>oi)q.kunci--;S.dirty=true;render()},
+  bulk:function(){modal('<h3>Tempel banyak soal</h3><p class="muted small">Format: nomor + soal, lalu pilihan A–F. Beri tanda <b>*</b> di akhir pilihan yang benar. Bila lebih dari satu pilihan bertanda *, soal otomatis menjadi <b>banyak jawaban benar</b>. Baris “Pembahasan:” opsional.</p><textarea id="bulktxt" style="min-height:220px" placeholder="1. Apa arti komunikasi yang sehat?\nA. Saling mendengarkan*\nB. Menang sendiri\nC. Diam saja\nPembahasan: Komunikasi sehat butuh mendengar.\n\n2. ..."></textarea><div class="actions"><button class="btn primary" data-act="bulkgo">Tambahkan</button><button class="btn" data-act="closemodal">Batal</button></div>')},
   bulkgo:function(){var qs=parseBulk($('#bulktxt').value);if(!qs.length)return toast('Tidak ada soal terbaca. Cek format.');var miss=qs.filter(function(q){return q.kunci<0}).length;S.ed.questions=S.ed.questions.filter(function(q){return q.teks.trim()||q.opsi.some(function(o){return o.trim()})}).concat(qs);S.dirty=true;closeModal();render();toast(qs.length+' soal ditambahkan'+(miss?' — '+miss+' belum ada kunci, lengkapi dulu':''))},
   closemodal:closeModal,
   exportcsv:exportCSV,
@@ -939,7 +1003,12 @@ var H={
     var r=R;
     api({a:'getTest',s:r.info.s,k:r.info.k,kode:r.kode}).then(function(j){if(R!==r)return;beginQuestions(j.test)}).catch(function(e){if(R!==r)return;r.busy=false;r.err=e.message;renderRunner()});
   },
-  rpick:function(b){var qi=R.order[R.idx];R.a[qi]=+b.dataset.oi;saveDraft();document.querySelectorAll('.choice').forEach(function(c){c.classList.toggle('sel',c===b)});var d=document.querySelectorAll('.dot')[R.idx];if(d&&!d.classList.contains('cur'))d.classList.add('done')},
+  rpick:function(b){
+    var qi=R.order[R.idx],q=R.test.questions[qi],oi=+b.dataset.oi;
+    if(qtype(q)==='cb'){var a=Array.isArray(R.a[qi])?R.a[qi]:[],ix=a.indexOf(oi);if(ix>-1)a.splice(ix,1);else a.push(oi);a.sort(function(x,y){return x-y});R.a[qi]=a;b.classList.toggle('sel',ix<0)}
+    else{R.a[qi]=oi;document.querySelectorAll('.choice').forEach(function(c){c.classList.toggle('sel',c===b)})}
+    saveDraft();var d=document.querySelectorAll('.dot')[R.idx];if(d&&!d.classList.contains('cb')&&!d.classList.contains('cur'))d.classList.toggle('done',isAns(q,R.a[qi]));
+  },
   rprev:function(){if(R.idx>0){R.idx--;saveDraft();renderRunner();window.scrollTo(0,0)}},
   rnext:function(){if(R.idx<R.test.questions.length-1){R.idx++;saveDraft();renderRunner();window.scrollTo(0,0)}},
   rgo:function(b){R.idx=+b.dataset.k;saveDraft();renderRunner();window.scrollTo(0,0)},
@@ -953,6 +1022,30 @@ var H={
       if(d.done||timeUp(r)){r.fin=timeUp(r)?r.mulai+r.menit*60000:Date.now();r.step='done';saveDraft();submitRun();return}
       r.step='q';renderRunner();window.scrollTo(0,0);
     }).catch(function(e){if(R!==r)return;r.busy=false;r.err=e.message;renderRunner()});
+  },
+  npick:function(){
+    if(!R||!R.info||!R.info.peserta)return;
+    var names=R.info.peserta.slice().sort(function(a,b){return a.localeCompare(b,'id')});
+    var o=document.createElement('div');o.id='npick';o.setAttribute('data-act','npclose');
+    o.innerHTML='<div class="npbox" role="dialog" aria-modal="true" aria-label="Pilih nama Anda"><div class="nph"><b>Pilih nama Anda</b><button type="button" class="btn sm ghost" data-act="npclose" aria-label="Tutup">✕</button></div>'+
+    (names.length>7?'<input id="npq" type="search" placeholder="Cari nama…" autocomplete="off">':'')+
+    '<div class="npl">'+names.map(function(n){return '<button type="button" class="npi'+(n===R.nama?' sel':'')+'" data-act="npset" data-n="'+esc(n)+'" data-q="'+esc(n.toLowerCase())+'"><span class="av">'+initials(n)+'</span><span class="nm">'+esc(n)+'</span><span class="ck">✓</span></button>'}).join('')+'<div class="npe" hidden>Nama tidak ditemukan</div></div></div>';
+    document.body.appendChild(o);document.body.classList.add('np-open');
+    var sel=o.querySelector('.npi.sel');if(sel)sel.scrollIntoView({block:'center'});
+  },
+  npset:function(b){R.nama=b.dataset.n;R.err=null;closePick();renderRunner();var p=$('.picker');if(p)p.focus()},
+  npclose:function(b,e){if(b.id==='npick'&&e&&e.target!==b)return;closePick();var p=$('.picker');if(p)p.focus()},
+  svopen:function(){R.step='survey';R.err=null;if(!R.sv)R.sv=R.test.survei.map(function(q){return qtype(q)==='teks'?'':-1});renderRunner();window.scrollTo(0,0)},
+  svback:function(){R.step='done';R.err=null;renderRunner();window.scrollTo(0,0)},
+  svpick:function(b){var si=+b.dataset.si,oi=+b.dataset.oi;R.sv[si]=(R.sv[si]===oi)?-1:oi;b.parentNode.querySelectorAll('.choice').forEach(function(c){c.classList.toggle('sel',+c.dataset.oi===R.sv[si])})},
+  svsend:function(){
+    var r=R;if(r.svSending)return;
+    var any=r.sv.some(function(v){return v!==-1&&String(v).trim()!==''});
+    var fin=function(){r.svSending=false;r.svSent=true;r.step='svdone';renderRunner();window.scrollTo(0,0)};
+    if(!any){if(!confirm('Belum ada jawaban survei. Selesai tanpa mengisi?'))return;return fin()}
+    if(r.ctx==='preview')return fin();
+    r.svSending=true;r.err=null;renderRunner();
+    api({a:'survey',s:r.info.s,k:r.info.k,kode:r.kode,nama:r.nama,rid:r.rid,jawaban:fullAnswers(r)}).then(function(){if(R!==r)return;fin()}).catch(function(e){if(R!==r)return;r.svSending=false;r.err=e.message;renderRunner()});
   },
   rfresh:function(){clearDraft(R.info);R.draft=null;renderRunner()},
   qr:function(b){
@@ -976,6 +1069,7 @@ var H={
   rexit:function(){
     var wasPreview=R&&R.ctx==='preview',unsent=R&&R.ctx==='guest'&&(R.step==='q'||(R.step==='done'&&!R.res));
     if(unsent&&!confirm('Keluar? Jawaban Anda belum terkirim.'))return;
+    if(R&&R.ctx==='guest'&&R.res&&R.test&&R.test.survei&&R.test.survei.length&&!R.svSent&&!confirm('Survei belum diisi. Tetap keluar?'))return;
     var f=R&&R.info&&R.info.s||'';
     stopTimer();R=null;
     if(wasPreview){S.mode='admin';render();return}
@@ -986,9 +1080,9 @@ var C={
   hfilter:function(el){S.sel=el.value;render()}
 };
 document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var h=H[b.dataset.act];if(h){e.preventDefault();h(b,e)}});
-document.addEventListener('input',function(e){var d=e.target.dataset;if(!d)return;if(d.rt&&R&&R.step==='q'){var qi=R.order[R.idx];R.a[qi]=e.target.value;saveDraft();var dt=document.querySelectorAll('.dot')[R.idx];if(dt&&!dt.classList.contains('cur'))dt.classList.toggle('done',e.target.value.trim()!=='');return}if(d.f||d.sf)onEdInput(e.target)});
+document.addEventListener('input',function(e){var d=e.target.dataset;if(!d)return;if(d.sv!==undefined&&R&&R.step==='survey'){R.sv[+d.sv]=e.target.value;return}if(e.target.id==='npq'){var q=e.target.value.trim().toLowerCase(),n=0;document.querySelectorAll('#npick .npi').forEach(function(x){var ok=!q||x.dataset.q.indexOf(q)>-1;x.hidden=!ok;if(ok)n++});var em=$('#npick .npe');if(em)em.hidden=n>0;return}if(d.rt&&R&&R.step==='q'){var qi=R.order[R.idx];R.a[qi]=e.target.value;saveDraft();var dt=document.querySelectorAll('.dot')[R.idx];if(dt&&!dt.classList.contains('cur'))dt.classList.toggle('done',e.target.value.trim()!=='');return}if(d.f||d.sf)onEdInput(e.target)});
 document.addEventListener('change',function(e){var d=e.target.dataset;if(!d)return;if(d.chg&&C[d.chg])C[d.chg](e.target);if(d.sf&&(d.sf==='pre'||d.sf==='post')&&S.sed){S.sed[d.sf]=e.target.value;S.sdirty=true}});
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){var h=H[e.target.dataset.enter];if(h)h($('[data-act="'+e.target.dataset.enter+'"]'))}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#npick')){closePick();return}if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){var h=H[e.target.dataset.enter];if(h)h($('[data-act="'+e.target.dataset.enter+'"]'))}});
 
 /* ===== MULAI ===== */
 (function(){var l=document.createElement('link');l.rel='icon';l.href=LOGO;document.head.appendChild(l)})();
