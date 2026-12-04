@@ -70,6 +70,8 @@ label.chk input{width:20px;height:20px;accent-color:var(--pri);flex:none}
 .opt{display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:400}
 .opt input[type=radio]{width:20px;height:20px;accent-color:var(--pri);flex:none}
 .opt input[type=text]{margin:0}
+.opt textarea{margin:0;flex:1;min-height:46px;line-height:1.4}
+textarea{overflow:hidden}
 .hint{font-size:.8rem;color:var(--mu);margin-top:6px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd)}
@@ -283,6 +285,7 @@ body{font-size:1rem}
 @media(prefers-reduced-motion:reduce){.ring-fg{animation:none}}
 .rs-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .rs-in b{font-size:3rem;line-height:1;color:var(--tc);font-variant-numeric:tabular-nums;letter-spacing:-.02em}.rs-in span{font-size:.8rem;color:var(--mu);margin-top:4px}
+.rs-in em{font-style:normal;font-size:.74rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--tc);margin-bottom:8px;opacity:.9}
 .rs-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 6px}
 .chip{padding:5px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);font-size:.82rem;font-weight:700;color:var(--mu)}
 .chip.ok{color:var(--ok);border-color:var(--ok)}.chip.bad{color:var(--bad);border-color:var(--bad)}
@@ -700,7 +703,7 @@ function edView(){
       body='<div class="hint">Peserta mengetik jawaban singkat (maksimal 500 huruf). Boleh dikosongkan, tidak dinilai.</div>';
     }else{
       body='<div class="hint">'+(md==='bs'?'Tandai apakah pernyataan di atas <b>Benar</b> atau <b>Salah</b>.':ty==='pg'?'Pilih bulatan di sebelah kiri untuk menandai <b>jawaban yang benar</b>.':ty==='cb'?'Centang <b>semua jawaban yang benar</b> (boleh lebih dari satu). Peserta benar bila pilihannya sama persis dengan kunci.':'Tidak ada jawaban benar atau salah. Hasilnya dirangkum per pilihan.')+'</div>'+
-      (md==='bs'?q.opsi.map(function(o,oi){return '<div class="opt"><input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'><span style="flex:1;font-weight:600;padding:0 4px">'+esc(o)+'</span></div>'}):q.opsi.map(function(o,oi){return '<div class="opt">'+(ty==='cb'?'<input type="checkbox" data-f="kuncicb" data-qi="'+qi+'" data-oi="'+oi+'" '+(Array.isArray(q.kunci)&&q.kunci.indexOf(oi)>-1?'checked':'')+'>':ty==='pg'?'<input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'>':'<span class="bul">'+(oi+1)+'</span>')+'<input type="text" data-f="opt" data-qi="'+qi+'" data-oi="'+oi+'" value="'+esc(o)+'" placeholder="Pilihan '+String.fromCharCode(65+oi)+'"><button class="btn sm ghost danger" data-act="delopt" data-qi="'+qi+'" data-oi="'+oi+'">×</button></div>'})).join('')+
+      (md==='bs'?q.opsi.map(function(o,oi){return '<div class="opt"><input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'><span style="flex:1;font-weight:600;padding:0 4px">'+esc(o)+'</span></div>'}):q.opsi.map(function(o,oi){return '<div class="opt">'+(ty==='cb'?'<input type="checkbox" data-f="kuncicb" data-qi="'+qi+'" data-oi="'+oi+'" '+(Array.isArray(q.kunci)&&q.kunci.indexOf(oi)>-1?'checked':'')+'>':ty==='pg'?'<input type="radio" name="k'+qi+'" value="'+oi+'" data-f="kunci" data-qi="'+qi+'" '+(q.kunci===oi?'checked':'')+'>':'<span class="bul">'+(oi+1)+'</span>')+'<textarea rows="1" data-f="opt" data-qi="'+qi+'" data-oi="'+oi+'" placeholder="Pilihan '+String.fromCharCode(65+oi)+'">'+esc(o)+'</textarea><button class="btn sm ghost danger" data-act="delopt" data-qi="'+qi+'" data-oi="'+oi+'">×</button></div>'})).join('')+
       (md==='bs'?'':'<div class="actions"><button class="btn sm" data-act="addopt" data-qi="'+qi+'">+ Pilihan</button></div>')+
       (ty==='survei'?'<label class="chk"><input type="checkbox" data-f="skala" data-qi="'+qi+'" '+(q.skala?'checked':'')+'>Hitung rata-rata (urutan pilihan = nilai 1, 2, 3, …)</label>':'')+
       (ty==='pg'||ty==='cb'?'<label>Pembahasan (opsional, tampil di posttest)<textarea data-f="penj" data-qi="'+qi+'" placeholder="Penjelasan yang tampil setelah posttest selesai">'+esc(q.penjelasan||'')+'</textarea></label>':'');
@@ -1124,7 +1127,7 @@ function renderRunner(){
       var sk=res.skor,tr=sk!=null?tierOf(sk):'t0',C=326.7;
       h+=banner+'<div class="card res '+tr+'"><div class="rs-head"><div class="rs-thanks">Terima kasih</div><div class="rs-name">'+esc(titleName(R.nama||'Peserta'))+'</div></div>';
       if(sk!=null){
-        h+='<div class="rs-ring" role="img" aria-label="Nilai '+fmt(sk)+', '+res.benar+' dari '+res.total+' benar" data-sk="'+sk+'"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52" style="stroke-dasharray:'+C+';--off:'+(C*(1-sk/100)).toFixed(1)+'"/></svg><div class="rs-in"><b data-count="1">'+fmt(sk)+'</b><span>dari 100</span></div></div>'+
+        h+='<div class="rs-ring" role="img" aria-label="Nilai '+fmt(sk)+', '+res.benar+' dari '+res.total+' benar" data-sk="'+sk+'"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52" style="stroke-dasharray:'+C+';--off:'+(C*(1-sk/100)).toFixed(1)+'"/></svg><div class="rs-in"><em>Nilai Anda</em><b data-count="1">'+fmt(sk)+'</b><span>dari 100</span></div></div>'+
         '<div class="rs-chips"><span class="chip ok">✓ '+res.benar+' benar</span><span class="chip bad">✗ '+(res.total-res.benar)+' salah</span><span class="chip">'+res.total+' soal</span>'+(res.poinTotal&&res.poinTotal!==res.total?'<span class="chip">🎯 '+fmt(res.poin)+' dari '+fmt(res.poinTotal)+' poin</span>':'')+'</div>'+levelHTML(res,R.info.jenis)+cmpHTML(res);
       }else h+='<p class="muted">Jawaban Anda sudah tercatat.</p>';
       var svp=t2.survei&&t2.survei.length&&!R.svSent;
@@ -1397,6 +1400,13 @@ var C={
   }
 };
 document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var h=H[b.dataset.act];if(h){e.preventDefault();h(b,e)}});
+/* kotak isian melebar otomatis mengikuti isi (maks. 60% tinggi layar, selebihnya digulir) */
+function grow(el){var y=window.scrollY,mh=Math.round(window.innerHeight*.6);el.style.height='auto';var h=el.scrollHeight+2;el.style.height=Math.min(h,mh)+'px';el.style.overflowY=h>mh?'auto':'hidden';if(window.scrollY!==y)window.scrollTo(0,y)}
+function growAll(){document.querySelectorAll('textarea').forEach(grow)}
+var growQ=0;function growSoon(){if(growQ)return;growQ=requestAnimationFrame(function(){growQ=0;growAll()})}
+new MutationObserver(growSoon).observe(document.body,{childList:true,subtree:true});
+window.addEventListener('resize',growSoon);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(growSoon);
+document.addEventListener('input',function(e){if(e.target.tagName==='TEXTAREA')grow(e.target)});
 document.addEventListener('input',function(e){var d=e.target.dataset;if(!d)return;if(d.sv!==undefined&&R&&R.step==='survey'){R.sv[+d.sv]=e.target.value;return}if(e.target.id==='npq'){var q=e.target.value.trim().toLowerCase(),n=0;document.querySelectorAll('#npick .npi').forEach(function(x){var ok=!q||x.dataset.q.indexOf(q)>-1;x.hidden=!ok;if(ok)n++});var em=$('#npick .npe');if(em)em.hidden=n>0;return}if(d.rt&&R&&R.step==='q'){var qi=R.order[R.idx];R.a[qi]=e.target.value;saveDraft();var dt=document.querySelectorAll('.dot')[R.idx];if(dt&&!dt.classList.contains('cur'))dt.classList.toggle('done',e.target.value.trim()!=='');return}if(d.f||d.sf)onEdInput(e.target)});
 document.addEventListener('change',function(e){var d=e.target.dataset;if(!d)return;if(d.chg&&C[d.chg])C[d.chg](e.target);if(d.sf&&(d.sf==='pre'||d.sf==='post')&&S.sed){S.sed[d.sf]=e.target.value;S.sdirty=true}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#npick')){closePick();return}if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){var h=H[e.target.dataset.enter];if(h)h($('[data-act="'+e.target.dataset.enter+'"]'))}});
