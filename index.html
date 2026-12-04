@@ -230,6 +230,59 @@ input[type=text],input[type=password],input[type=tel],select,textarea{border-rad
 @keyframes grow{from{width:var(--from,0%)}}
 @keyframes spop{from{transform:scale(.5);opacity:0}}
 @keyframes lup{from{transform:translateY(10px);opacity:0}}
+/* ===== TEMA BARU: sapaan, kartu tes, kartu soal lega, bilah sticky, polesan ===== */
+.hello{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--pri-l),var(--card) 70%)}
+.hello::after{content:"";position:absolute;right:-34px;top:-34px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold) 38%,transparent),transparent 70%);pointer-events:none}
+.hello h1{margin:10px 0 6px;font-size:1.55rem;line-height:1.2}
+.hello .wv{font-size:2rem;line-height:1;display:inline-block;transform-origin:70% 70%}
+.steps3{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.steps3 span{display:flex;align-items:center;gap:8px;font-size:.84rem;font-weight:700;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:5px 12px 5px 6px}
+.steps3 b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;color:#fff;background:linear-gradient(135deg,var(--pri),var(--pg))}
+.tcard{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center}
+.tcard .ti{width:58px;height:58px;border-radius:19px;display:grid;place-items:center;font-size:1.8rem;background:linear-gradient(145deg,var(--pri-l),var(--card));box-shadow:0 8px 16px -10px rgba(0,0,0,.35),inset 0 0 0 1px var(--bd)}
+.tcard.posttest .ti{background:linear-gradient(145deg,var(--warn),var(--card))}
+.tcard h3{margin:4px 0 2px;line-height:1.25}
+.tcard .tm{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+.tcard .btn,.tcard .cek{grid-column:1/-1;margin-top:2px}
+.tchip{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;color:var(--mu);background:var(--field);border:1px solid var(--bd);border-radius:999px;padding:4px 11px}
+.tcard.soon{opacity:.96}
+/* bilah kemajuan melekat di atas saat soal digulir */
+.rbar{position:sticky;top:8px;z-index:6;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--bd);border-radius:18px;padding:10px 16px 2px;margin:0 0 12px;box-shadow:0 10px 24px -16px rgba(5,59,44,.55)}
+.rbar .prog{margin:6px 0 10px}
+/* kartu soal lebih lega */
+.qcard{padding:22px 20px 20px}
+.qcard .qtext{font-size:1.18rem;line-height:1.55;margin:8px 0 18px}
+.qcard .choice{min-height:58px;align-items:center;gap:14px;padding:14px 16px;margin:0 0 10px;font-size:1.02rem;line-height:1.4;position:relative;transition:transform .12s,border-color .2s,background .2s,box-shadow .2s}
+.qcard .choice .let{width:34px;height:34px;border-radius:50%;font-size:.95rem}
+.qcard .choice.sel{padding-right:46px}
+.qcard .choice.sel::after{content:"✓";position:absolute;right:14px;top:50%;margin-top:-13px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;font-weight:800;color:#fff;background:var(--pri)}
+.choice:active{transform:scale(.985)}
+.dotlg{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--mu);margin:10px 0 0}
+.dotlg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--bd);background:var(--field)}
+.dotlg i.d{background:color-mix(in srgb,var(--gold) 45%,var(--card));border-color:var(--gold)}.dotlg i.c{background:var(--pri);border-color:var(--pri)}
+.skip{margin-top:12px}
+/* polesan umum */
+.card{box-shadow:0 14px 30px -22px rgba(5,59,44,.55),0 2px 6px -3px rgba(5,59,44,.12)}
+.btn{transition:transform .12s,box-shadow .2s,background .2s,border-color .2s}.btn:active:not(:disabled){transform:scale(.97)}
+.dot{transition:transform .12s,background .2s}.dot:active{transform:scale(.9)}
+@media(prefers-reduced-motion:no-preference){
+.wrap>.card,.rwrap>.card{animation:fin .4s ease-out both}
+.wrap>.card:nth-child(2){animation-delay:.05s}.wrap>.card:nth-child(3){animation-delay:.1s}.wrap>.card:nth-child(4){animation-delay:.15s}
+.qcard.qin{animation:qin .3s ease-out both}
+.hello .wv{animation:wave 1.8s .5s ease-in-out 2}
+.btn.primary:not(:disabled):hover{transform:translateY(-1px)}
+}
+/* soal banyak jawaban: kotak centang, bukan huruf */
+.qcard .choice.cbq .let.box{width:28px;height:28px;border-radius:8px;border:2px solid color-mix(in srgb,var(--mu) 55%,var(--bd));background:var(--card);color:#fff;font-size:1rem;font-weight:800;transition:background .15s,border-color .15s}
+.qcard .choice.cbq.sel .let.box{background:var(--pri);border-color:var(--pri)}
+.qcard .choice.cbq.sel .let.box::before{content:"✓"}
+.qcard .choice.cbq.sel{padding-right:16px}.qcard .choice.cbq.sel::after{display:none}
+.choice.cbq{border-radius:14px}
+
+@keyframes fin{from{opacity:0;transform:translateY(10px)}}
+@keyframes qin{from{opacity:0;transform:translateX(14px)}}
+@keyframes wave{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(16deg)}20%,40%{transform:rotate(-10deg)}50%{transform:rotate(8deg)}}
+
 
 .cmp{margin:12px 0 4px;padding:12px;border:1.5px dashed var(--bd);border-radius:16px;text-align:center}
 .cmp .r2{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -555,15 +608,21 @@ function renderLogin(){
 }
 
 /* ===== MODE TAMU ===== */
+function salam(){var h=new Date().getHours();return h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam'}
+function tcard(t,soon){
+  var post=t.jenis==='posttest',chips='<span class="tchip">📋 '+t.n+' soal</span>'+(t.menit?'<span class="tchip">⏱ '+t.menit+' menit</span>':'')+(!soon&&t.tutup&&t.tutup>Date.now()?'<span class="tchip">🔒 Tutup '+jam(t.tutup)+'</span>':'');
+  return '<div class="card tcard '+t.jenis+(soon?' soon':'')+'"><div class="ti" aria-hidden="true">'+(post?'🎓':'📝')+'</div><div><span class="badge '+t.jenis+'">'+jl(t.jenis)+'</span><h3>'+esc(t.judul)+'</h3><div class="muted small">'+esc(t.sesiNama)+'</div></div><div class="tm">'+chips+'</div>'+
+    (soon?'<div class="cek warn tb">⏰ Belum dibuka. Dibuka otomatis <b>'+fdate(t.buka)+'</b>. Halaman ini terbuka sendiri saat waktunya tiba, jangan ditutup.</div>'
+         :'<button class="btn primary block" data-act="gopen" data-s="'+esc(t.s)+'" data-k="'+t.k+'">'+(post?'Kerjakan Posttest':'Kerjakan Pretest')+' →</button>')+'</div>';
+}
 function renderTamu(){
-  var g=S.guest,h='<main class="wrap"><div class="card"><span class="badge">Mode Tamu</span><h1>Pilih tes</h1><p class="muted">Pilih tes yang diminta pembimbing, lalu kerjakan sampai selesai.</p></div>';
+  var g=S.guest,h='<main class="wrap"><div class="card hello"><span class="wv" aria-hidden="true">👋</span><div><span class="badge">Mode Tamu</span></div><h1>'+salam()+', calon pengantin</h1><p class="muted" style="margin:0">Pilih tes yang diminta pembimbing, lalu kerjakan sampai selesai.</p><div class="steps3"><span><b>1</b>Pilih tes</span><span><b>2</b>Isi nama</span><span><b>3</b>Lihat nilai</span></div></div>';
   if(!API)h+='<div class="card"><p><b>Belum terhubung</b></p><p class="muted">Aplikasi belum dihubungkan ke database. Minta tautan terbaru dari pembimbing.</p></div>';
   else if(g.loading)h+=loadingCard();
   else if(g.err)h+=errCard(g.err,'glist','Muat ulang');
   else if(!g.list)h+=loadingCard();
   else if(!g.list.length&&!(g.soon&&g.soon.length))h+='<div class="card"><p class="muted">Belum ada tes yang dibuka. Tanyakan kepada pembimbing.</p><button class="btn" data-act="glist">Muat ulang</button></div>';
-  else h+=g.list.map(function(t){return '<div class="card"><span class="badge '+t.jenis+'">'+jl(t.jenis)+'</span><h3 style="margin-top:8px">'+esc(t.judul)+'</h3><div class="muted small">'+esc(t.sesiNama)+' · '+t.n+' soal</div><button class="btn primary block" data-act="gopen" data-s="'+esc(t.s)+'" data-k="'+t.k+'">Kerjakan</button></div>'}).join('')+
-  (g&&g.soon?g.soon.map(function(t){return '<div class="card soon"><span class="badge '+t.jenis+'">'+jl(t.jenis)+'</span><h3 style="margin-top:8px">'+esc(t.judul)+'</h3><div class="muted small">'+esc(t.sesiNama)+' · '+t.n+' soal</div><div class="cek warn tb">⏰ Belum dibuka. Dibuka otomatis <b>'+fdate(t.buka)+'</b>. Halaman ini terbuka sendiri saat waktunya tiba, jangan ditutup.</div></div>'}).join(''):'');
+  else h+=g.list.map(function(t){return tcard(t,false)}).join('')+(g&&g.soon?g.soon.map(function(t){return tcard(t,true)}).join(''):'');
   h+='<div class="row"><button class="btn ghost" data-act="home">← Beranda</button></div></main>';
   app.innerHTML=kopHTML()+h;
 }
@@ -1040,6 +1099,7 @@ function updateProg(){
   if(b){b.style.setProperty('--from',old+'%');b.style.width=nw+'%';b.classList.toggle('z',!nw);b.style.animation='none';void b.offsetWidth;b.style.animation=''}
   if(m)m.textContent=milestone(a,n);
   if(c)c.textContent='⭐ '+a+'/'+n+' terjawab';
+  var sk=$('.skip');if(sk){if(n-a<=0)sk.remove();else sk.textContent='↪ Ke soal yang belum dijawab ('+(n-a)+')'}
 }
 function celebrate(){
   if(!R||R.step!=='done'||!R.res||R.sending||R.err||R.cel||R.res.skor==null)return;
@@ -1095,12 +1155,13 @@ function renderRunner(){
     var answered=0;t.questions.forEach(function(qq,i){if(isAns(qq,R.a[i]))answered++});var nw=answered/total*100,pw=R.pw==null?0:R.pw;R.pw=nw;
     var body;
     if(ty==='teks')body='<textarea class="rt" id="rtext" data-rt="1" maxlength="500" placeholder="Tulis jawaban Anda (boleh dikosongkan)">'+esc(R.a[qi])+'</textarea>';
-    else body=choiceOrd(q,qi).map(function(oi,pos){var o=q.opsi[oi];return '<button class="choice '+(isSel(ty,R.a[qi],oi)?'sel':'')+'" data-act="rpick" data-oi="'+oi+'"><span class="let">'+(ty==='survei'&&q.skala?(oi+1):String.fromCharCode(65+pos))+'</span><span>'+esc(o)+'</span></button>'}).join('');
-    h+=banner+'<div class="card"><div class="row between small muted"><span>Soal '+(R.idx+1)+' dari '+total+'</span><span>'+(R.menit?'<span id="tmr" class="tmr">⏱ --:--</span> · ':'')+'<span id="cnt">⭐ '+answered+'/'+total+' terjawab</span></span></div><div class="prog"><i id="pgb" class="'+(nw?'':'z')+'" style="width:'+nw+'%;--from:'+pw+'%"></i></div><div class="mrow"><div class="mile" id="mil">'+milestone(answered,total)+'</div><button type="button" class="flagb'+(R.flag&&R.flag[qi]?' on':'')+'" data-act="rflag" aria-pressed="'+!!(R.flag&&R.flag[qi])+'">🚩 Ragu-ragu</button></div>'+
+    else body=choiceOrd(q,qi).map(function(oi,pos){var o=q.opsi[oi];return '<button class="choice '+(ty==='cb'?'cbq ':'')+(isSel(ty,R.a[qi],oi)?'sel':'')+'" data-act="rpick" data-oi="'+oi+'"'+(ty==='cb'?' role="checkbox" aria-checked="'+(isSel(ty,R.a[qi],oi)?'true':'false')+'"':'')+'><span class="let'+(ty==='cb'?' box':'')+'">'+(ty==='cb'?'':ty==='survei'&&q.skala?(oi+1):String.fromCharCode(65+pos))+'</span><span>'+esc(o)+'</span></button>'}).join('');
+    var enter=(R.lastIdx!==R.idx);R.lastIdx=R.idx;
+    h+=banner+'<div class="rbar"><div class="row between small muted"><span>Soal <b style="color:var(--tx)">'+(R.idx+1)+'</b> dari '+total+'</span><span>'+(R.menit?'<span id="tmr" class="tmr">⏱ --:--</span> · ':'')+'<span id="cnt">⭐ '+answered+'/'+total+' terjawab</span></span></div><div class="prog"><i id="pgb" class="'+(nw?'':'z')+'" style="width:'+nw+'%;--from:'+pw+'%"></i></div></div><div class="card qcard'+(enter?' qin':'')+'"><div class="mrow"><div class="mile" id="mil">'+milestone(answered,total)+'</div><button type="button" class="flagb'+(R.flag&&R.flag[qi]?' on':'')+'" data-act="rflag" aria-pressed="'+!!(R.flag&&R.flag[qi])+'">🚩 Ragu-ragu</button></div>'+
     (ty==='cb'?'<span class="tagsv">Pilih semua jawaban yang benar</span>':ty!=='pg'?'<span class="tagsv">Survei · tidak dinilai</span>':'')+(scored(q)&&poinVar(t)?'<span class="tagsv">⭐ '+fmt(poinOf(q))+' poin</span>':'')+
     '<div class="qtext">'+nl(q.teks)+'</div>'+body+
     '<div class="nav2"><button class="btn" data-act="rprev" '+(R.idx===0?'disabled':'')+'>← Sebelumnya</button>'+(R.idx<total-1?'<button class="btn primary" data-act="rnext">Berikutnya →</button>':'<button class="btn primary" data-act="rfinish">Selesai 🎉</button>')+'</div>'+
-    '<div class="dots">'+R.order.map(function(o,k){return '<button class="dot '+(k===R.idx?'cur':isAns(t.questions[o],R.a[o])?'done':'')+(R.flag&&R.flag[o]?' flg':'')+'" data-act="rgo" data-k="'+k+'">'+(k+1)+'</button>'}).join('')+'</div></div>';
+    '<div class="dots">'+R.order.map(function(o,k){return '<button class="dot '+(k===R.idx?'cur':isAns(t.questions[o],R.a[o])?'done':'')+(R.flag&&R.flag[o]?' flg':'')+'" data-act="rgo" data-k="'+k+'">'+(k+1)+'</button>'}).join('')+'</div><div class="dotlg"><span><i class="c"></i>Sekarang</span><span><i class="d"></i>Terjawab</span><span><i></i>Belum</span></div>'+(function(){var k=-1;R.order.some(function(o,kk){if(!isAns(t.questions[o],R.a[o])&&kk!==R.idx){k=kk;return true}return false});return k>=0?'<button class="btn ghost sm skip" data-act="rgo" data-k="'+k+'">↪ Ke soal yang belum dijawab ('+(total-answered)+')</button>':''})()+'</div>';
   }else if(R.step==='survey'){
     window.onbeforeunload=null;
     var sv=R.test.survei;
@@ -1305,7 +1366,7 @@ var H={
   },
   rpick:function(b){
     buzz(12);var qi=R.order[R.idx],q=R.test.questions[qi],oi=+b.dataset.oi;
-    if(qtype(q)==='cb'){var a=Array.isArray(R.a[qi])?R.a[qi]:[],ix=a.indexOf(oi);if(ix>-1)a.splice(ix,1);else a.push(oi);a.sort(function(x,y){return x-y});R.a[qi]=a;b.classList.toggle('sel',ix<0)}
+    if(qtype(q)==='cb'){var a=Array.isArray(R.a[qi])?R.a[qi]:[],ix=a.indexOf(oi);if(ix>-1)a.splice(ix,1);else a.push(oi);a.sort(function(x,y){return x-y});R.a[qi]=a;b.classList.toggle('sel',ix<0);b.setAttribute('aria-checked',ix<0?'true':'false')}
     else{R.a[qi]=oi;document.querySelectorAll('.choice').forEach(function(c){c.classList.toggle('sel',c===b)})}
     saveDraft();var d=document.querySelectorAll('.dot')[R.idx];if(d&&!d.classList.contains('cb')&&!d.classList.contains('cur'))d.classList.toggle('done',isAns(q,R.a[qi]));updateProg();
   },
