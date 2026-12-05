@@ -661,7 +661,8 @@ var DEF_CFG={
   lulus:{aktif:false,nilai:70,ya:'Tuntas',tidak:'Belum tuntas'},
   waktuHabis:'kirim',ulang:'larang',acakSoal:false,acakOpsi:false,
   ttd:{kota:'Jember',kiriJabatan:'Mengetahui,',kiriNama:'',kiriNip:'',kananJabatan:'Pembimbing,',kananNama:'',kananNip:''},
-  csv:{pemisah:';',pasangan:true,selisih:true,status:true}
+  csv:{pemisah:';',pasangan:true,selisih:true,status:true},
+  cache:{aktif:false,menit:5},hasil:'semua'
 };
 function cloneJ(o){return JSON.parse(JSON.stringify(o))}
 function mergeCfg(base,x){
@@ -857,16 +858,32 @@ function renderAdmin(){
   app.innerHTML=kopHTML()+'<main class="wrap"><div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(cur===t[0]?'on':'')+'" data-act="tab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'<button class="tab out" data-act="logout">Keluar</button></div>'+body+'</main>';
   adminAfter();
 }
-function adminAfter(){if(S.tab==='pengaturan'&&!S.loading&&S.sesis!==null)loadSetInfo()}
-function adminLoad(){
-  S.loading=true;S.err=null;render();
-  return adm({a:'adminAll'}).then(function(j){S.pakets=j.pakets;S.sesis=j.sesis;S.results=j.results;S.loading=false;S.err=null;render()}).catch(function(e){S.loading=false;if(e.auth){doLogout();toast(e.message);return}S.err=e.message;render()});
+function adminAfter(){if(S.tab==='hasil'&&S.part&&S.sesis&&S.sesis.length&&!S.hLoad&&!S.hErr&&!hasilReady(S.sel))loadHasil(S.sel);
+  if(S.tab==='pengaturan'&&!S.loading&&S.sesis!==null)loadSetInfo()}
+function loadReq(){
+  if(CFG.hasil!=='sesi')return {a:'adminAll'};
+  return {a:'adminAll',ringkas:true,muat:S.allLoaded?'semua':Object.keys(S.loaded||{})};
 }
-function reloadAll(){return adm({a:'adminAll'}).then(function(j){S.pakets=j.pakets;S.sesis=j.sesis;S.results=j.results})}
+function applyAll(j){
+  S.pakets=j.pakets;S.sesis=j.sesis;S.results=j.results;
+  if(j.hitung){S.part=true;S.cnt=j.hitung;S.allLoaded=j.muat==='semua';S.loaded={};if(Array.isArray(j.muat))j.muat.forEach(function(id){S.loaded[id]=1})}
+  else{S.part=false;S.cnt=null;S.allLoaded=true;S.loaded={}}
+}
+function hasilReady(sel){return !S.part||S.allLoaded||(sel!=='all'&&!!S.loaded[sel])}
+function loadHasil(sel){
+  S.hLoad=true;
+  var p=sel==='all'?adm({a:'adminAll',ringkas:true,muat:'semua'}).then(applyAll):adm({a:'adminResults',ids:[sel]}).then(function(j){S.results=S.results.filter(function(r){return r.sesiId!==sel}).concat(j.results);S.loaded[sel]=1});
+  return p.then(function(){S.hLoad=false;S.hErr='';if(S.mode==='admin')render()}).catch(function(e){S.hLoad=false;if(e&&e.auth){doLogout();toast(e.message);return}S.hErr=(e&&e.message)||'Gagal memuat hasil';if(S.mode==='admin')render()});
+}
+function adminLoad(){
+  S.loading=true;S.err=null;S.hErr='';render();
+  return adm(loadReq()).then(function(j){applyAll(j);S.loading=false;S.err=null;render()}).catch(function(e){S.loading=false;if(e.auth){doLogout();toast(e.message);return}S.err=e.message;render()});
+}
+function reloadAll(){return adm(loadReq()).then(applyAll)}
 function doLogout(){PW='';SS.del('bw_pw');S.pakets=null;S.sesis=null;S.results=null;S.ed=null;S.sed=null;S.dirty=false;S.sdirty=false;S.tab='sesi';S.mode='home';render()}
 
 /* ----- sesi ----- */
-function nSelesai(sid,jenis){return S.results.filter(function(r){return r.sesiId===sid&&r.jenis===jenis}).length}
+function nSelesai(sid,jenis){if(S.part)return (S.cnt.sj[sid+'|'+jenis])||0;return S.results.filter(function(r){return r.sesiId===sid&&r.jenis===jenis}).length}
 function schLine(st){
   var now=Date.now(),a=[];
   if(st.buka&&st.buka>now)a.push(''+I('alarm')+' Dibuka otomatis '+fdate(st.buka));
@@ -929,7 +946,7 @@ function sedView(){
 /* ----- paket soal ----- */
 function paketUse(pid){
   var ss=S.sesis.filter(function(s){return s.pre.paket===pid||s.post.paket===pid});
-  var n=S.results.filter(function(r){return r.paketId===pid}).length;
+  var n=S.part?(S.cnt.p[pid]||0):S.results.filter(function(r){return r.paketId===pid}).length;
   return {sesi:ss,hasil:n};
 }
 function paketView(){
@@ -1156,6 +1173,7 @@ function hasilBody(){
   if(!S.sesis.length)return head+'<div class="card muted">Belum ada sesi.</div>';
   if(S.sel!=='all'&&!findSesi(S.sel))S.sel=S.sesis[S.sesis.length-1].id;
   var sel=S.sel;
+  if(S.part&&!hasilReady(sel))return S.hErr?errCard(S.hErr,'refresh'):head+skelCard('Memuat hasil…');
   var opts='<option value="all">Semua sesi (ringkas)</option>'+S.sesis.map(function(s){return '<option value="'+esc(s.id)+'" '+(sel===s.id?'selected':'')+'>'+esc(s.nama)+'</option>'}).join('');
   var h=head+liveBar()+'<div class="card"><select data-chg="hfilter">'+opts+'</select>'+(sel!=='all'?'<button class="btn block" data-act="rekap" data-id="'+esc(sel)+'">'+I('print')+' Rekap angkatan (cetak / simpan PDF)</button>':'')+'</div>';
   if(sel==='all'){
@@ -1273,7 +1291,7 @@ function cfGet(p){var o=CFG;p.split('.').forEach(function(k){o=o==null?o:o[k]});
 function cfIn(p,label,o){
   o=o||{};var v=cfGet(p),pa=' data-cf="'+p+'"';
   if(o.t==='chk')return '<label class="chk"><input type="checkbox"'+pa+' data-ty="b"'+(v?' checked':'')+'>'+label+'</label>';
-  if(o.t==='sel')return '<label>'+label+'<select'+pa+' data-ty="s">'+o.o.map(function(x){return '<option value="'+esc(x[0])+'"'+(String(v)===String(x[0])?' selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>';
+  if(o.t==='sel')return '<label>'+label+'<select'+pa+' data-ty="'+(o.ty||'s')+'">'+o.o.map(function(x){return '<option value="'+esc(x[0])+'"'+(String(v)===String(x[0])?' selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>';
   if(o.t==='num')return '<label>'+label+'<input type="number" inputmode="decimal"'+pa+' data-ty="n" value="'+esc(v)+'" min="0" max="100" step="any"></label>';
   if(o.t==='area')return '<label>'+label+'<textarea rows="2" maxlength="300"'+pa+' data-ty="s">'+esc(v)+'</textarea></label>';
   return '<label>'+label+'<input type="text" maxlength="300"'+pa+' data-ty="s" value="'+esc(v)+'"></label>';
@@ -1323,6 +1341,12 @@ function cfgView(){
     '<div class="sub">Tanda tangan kanan</div>'+I2('ttd.kananJabatan','Jabatan')+I2('ttd.kananNama','Nama (kosong = garis titik)')+I2('ttd.kananNip','NIP')+
     '<div class="sub">File CSV</div>'+I2('csv.pemisah','Pemisah kolom',SE([[';','Titik koma ( ; ) cocok untuk Excel Indonesia'],[',','Koma ( , )']]))+
     I2('csv.pasangan','Sertakan kolom Pasangan',{t:'chk'})+I2('csv.selisih','Sertakan kolom Selisih',{t:'chk'})+I2('csv.status','Sertakan kolom Status (bila ketuntasan aktif)',{t:'chk'}));
+  h+=g('Kecepatan',
+    I2('cache.aktif','Cache server untuk daftar tes, nama, dan soal',{t:'chk'})+
+    I2('cache.menit','Lama cache disimpan',{t:'sel',ty:'n',o:[[1,'1 menit'],[5,'5 menit'],[15,'15 menit']]})+
+    I2('hasil','Cara admin memuat hasil',SE([['semua','Semua sekaligus (seperti sebelumnya)'],['sesi','Per sesi (lebih cepat saat riwayat banyak)']]))+
+    '<div id="cacheinfo" class="small muted" style="margin:6px 0">Memuat status cache…</div><button class="btn block" data-act="cacheclear">Kosongkan cache sekarang</button>'+
+    '<p class="hint">Hasil jawaban peserta tidak pernah disimpan di cache. Setiap kali admin menyimpan paket, sesi, atau pengaturan, cache dibersihkan otomatis. Bila Anda mengedit Google Sheets langsung, tekan tombol di atas atau tunggu cache habis.</p>');
   h+='<button class="btn primary block" data-act="savecfg" style="margin-top:12px">Simpan pengaturan</button><button class="btn ghost block" data-act="resetcfg">Kembalikan semua ke bawaan</button></div>';
   h+='<div class="card"><h3>Kata sandi admin</h3><p class="muted small">Sandi disimpan terenkripsi di server. Lupa sandi? Jalankan fungsi <b>resetSandi</b> dari editor Apps Script, sandi kembali ke <b>ADMIN_PASSWORD</b> di Code.gs.</p><label>Sandi baru<input type="password" id="pwn1" autocomplete="new-password"></label><label>Ulangi sandi baru<input type="password" id="pwn2" autocomplete="new-password"></label><button class="btn primary block" data-act="savepw">Ganti sandi</button></div>';
   h+='<div class="card"><h3>Cadangan ke Google Drive</h3><p class="muted small">Salinan semua data (JSON) disimpan di folder <b>Cadangan Bimwin</b> pada Drive Anda.</p><div id="bkinfo" class="small muted">Memuat…</div><button class="btn block" data-act="bkrun" style="margin-top:10px">Cadangkan sekarang</button><label style="margin-top:10px">Cadangan otomatis<select id="bkmode"><option value="mati">Mati</option><option value="harian">Setiap hari (sekitar pukul 02.00)</option><option value="mingguan">Setiap Minggu (sekitar pukul 02.00)</option></select></label><button class="btn block" data-act="bkjadwal">Simpan jadwal</button><p class="hint">Pertama kali, jalankan fungsi <b>otorisasi</b> sekali dari editor Apps Script agar Drive diizinkan.</p></div>';
@@ -1334,6 +1358,9 @@ function fillSetInfo(){
     var t=S.info.terakhir;b.innerHTML=t?'Cadangan terakhir: <b>'+esc(fdate(t.waktu))+'</b><br><a href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">'+esc(t.nama)+'</a>':'Belum ada cadangan.';
     var m=$('#bkmode');if(m)m.value=S.info.jadwal||'mati';
   }
+  var ci=$('#cacheinfo');
+  if(ci&&S.info&&S.info.cache){var cc=S.info.cache;ci.textContent=!cc.aktif?'Cache: mati.':(cc.terisi?'Cache: hidup, terisi '+fdate(cc.waktu)+'.':'Cache: hidup, belum terisi (terisi saat ada peserta membuka).')}
+  else if(ci&&S.info&&!S.info.cache)ci.textContent='Perbarui Code.gs agar fitur cache tersedia.';
   var l=$('#logbox');if(l&&S.log){l.innerHTML=S.log.length?S.log.map(function(x){return '<div class="logrow"><time>'+esc(fdate(x.waktu))+'</time><span>'+esc(x.ket)+'</span></div>'}).join(''):'Belum ada catatan.'}
 }
 function loadSetInfo(){
@@ -1828,7 +1855,7 @@ var H={
     adm({a:'adminSaveSesi',sesi:{id:s.id,nama:s.nama.trim(),peserta:names,grup:grup,kode:s.kode.trim(),satuJawaban:s.satuJawaban!==false,pre:s.pre,post:s.post,menitPre:parseInt(s.menitPre,10)||0,menitPost:parseInt(s.menitPost,10)||0,bukaPre:bP,tutupPre:tP,bukaPost:bQ,tutupPost:tQ}}).then(reloadAll).then(function(){var isNew=s.isNew;S.tab='sesi';S.sed=null;S.sdirty=false;render();window.scrollTo(0,0);toast(isNew?'Sesi tersimpan. Klik “Buka” pada tahap yang akan dimulai.':'Sesi tersimpan')}).catch(function(e){setBusy(b,false);failToast(e)});
   },
   sdel:function(b){
-    var s=findSesi(b.dataset.id),n=S.results.filter(function(r){return r.sesiId===s.id}).length;
+    var s=findSesi(b.dataset.id),n=S.part?(S.cnt.s[s.id]||0):S.results.filter(function(r){return r.sesiId===s.id}).length;
     if(!confirm('Hapus sesi "'+s.nama+'"?'+(n?'\n\n'+n+' hasil peserta di sesi ini IKUT TERHAPUS. Ekspor CSV dulu jika masih perlu.':'')))return;
     setBusy(b,true,'…');adm({a:'adminDelSesi',id:s.id}).then(reloadAll).then(function(){render();toast('Sesi dihapus')}).catch(function(e){setBusy(b,false);failToast(e)});
   },
@@ -1892,12 +1919,16 @@ var H={
     if(n.lulus.nilai<0||n.lulus.nilai>100)bad='Nilai ketuntasan harus antara 0 dan 100';
     if(bad)return toast(bad);
     setBusy(b,true,'Menyimpan…');
-    adm({a:'adminCfg',cfg:n}).then(function(){CFG=mergeCfg(DEF_CFG,n);LS.set('bw_cfg',JSON.stringify(n));applyCfg();render();toast('Pengaturan tersimpan untuk semua perangkat')}).catch(function(e){setBusy(b,false);failToast(e)});
+    adm({a:'adminCfg',cfg:n}).then(function(){var oh=CFG.hasil;CFG=mergeCfg(DEF_CFG,n);LS.set('bw_cfg',JSON.stringify(n));applyCfg();S.info=null;if(CFG.hasil!==oh){S.allLoaded=false;S.loaded={};adminLoad()}else render();toast('Pengaturan tersimpan untuk semua perangkat')}).catch(function(e){setBusy(b,false);failToast(e)});
   },
   resetcfg:function(b){
     if(!confirm('Kembalikan SEMUA pengaturan aplikasi ke bawaan? (kop dan gaya ikon tidak berubah)'))return;
     setBusy(b,true,'Memulihkan…');
     adm({a:'adminCfg',cfg:{}}).then(function(){CFG=cloneJ(DEF_CFG);LS.set('bw_cfg','{}');applyCfg();render();toast('Pengaturan dikembalikan ke bawaan')}).catch(function(e){setBusy(b,false);failToast(e)});
+  },
+  cacheclear:function(b){
+    setBusy(b,true,'Mengosongkan…');
+    adm({a:'adminCacheClear'}).then(function(){S.info=null;setBusy(b,false);toast('Cache dikosongkan');loadSetInfo()}).catch(function(e){setBusy(b,false);failToast(e)});
   },
   savepw:function(b){
     var a=$('#pwn1').value,c=$('#pwn2').value;
@@ -1927,7 +1958,10 @@ var H={
     }).then(function(okSrv){render();toast(okSrv?'Gaya tersimpan untuk semua perangkat':'Tersimpan di perangkat ini saja. Perbarui Code.gs agar berlaku di HP peserta.')}).catch(function(e){setBusy(b,false);failToast(e)})
   },
   savekop:function(b){var k={a:$('#kopa').value.trim(),b:$('#kopb').value.trim(),c:$('#kopc').value.trim(),gaya:KOP.gaya};if(!k.b)return toast('Baris 2 tidak boleh kosong');setBusy(b,true,'Menyimpan…');adm({a:'adminKop',kop:k}).then(function(){KOP=k;LS.set('bw_kop',JSON.stringify(k));render();toast('Kop tersimpan')}).catch(function(e){setBusy(b,false);failToast(e)})},
-  backup:function(){download('cadangan-pre-test-post-test-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({pakets:S.pakets,sesis:S.sesis,results:S.results}),'application/json')},
+  backup:function(){
+    var go=function(){download('cadangan-pre-test-post-test-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({pakets:S.pakets,sesis:S.sesis,results:S.results}),'application/json')};
+    if(S.part&&!S.allLoaded){toast('Menyiapkan cadangan…');adm({a:'adminAll',ringkas:true,muat:'semua'}).then(function(j){applyAll(j);go()}).catch(failToast)}else go();
+  },
   disconnect:function(){if(!confirm('Putuskan database di perangkat ini? Data di Google Sheets tidak dihapus.'))return;LS.del('bw_api');API=DEFAULT_API;doLogout()},
   /* peserta */
   rnames:function(){
@@ -2046,7 +2080,7 @@ var H={
   }
 };
 var C={
-  hfilter:function(el){S.sel=el.value;render()},
+  hfilter:function(el){S.sel=el.value;S.hErr='';render()},
   livetog:function(el){S.live=!!el.checked;if(S.liveT){clearTimeout(S.liveT);S.liveT=null}render();if(S.live)liveTick()},
   qtype:function(el){
     var q=S.ed.questions[+el.dataset.qi],to=el.value,from=edMode(q);
