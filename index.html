@@ -666,7 +666,7 @@ var DEF_CFG={
   waktuHabis:'kirim',ulang:'larang',acakSoal:false,acakOpsi:false,
   ttd:{kota:'Jember',kiriJabatan:'Mengetahui,',kiriNama:'',kiriNip:'',kananJabatan:'Pembimbing,',kananNama:'',kananNip:''},
   csv:{pemisah:';',pasangan:true,selisih:true,status:true},
-  cache:{aktif:false,menit:5},hasil:'semua'
+  cache:{aktif:false,menit:5},hasil:'semua',ringkas:3
 };
 function cloneJ(o){return JSON.parse(JSON.stringify(o))}
 function mergeCfg(base,x){
@@ -923,6 +923,28 @@ function parseGroups(txt){
   });
   return out;
 }
+/* ===== Atur susunan pasangan dari daftar peserta ===== */
+function impLines(names,pair){
+  var seen={},u=[];names.forEach(function(n){var k=n.toLowerCase();if(!seen[k]){seen[k]=1;u.push(n)}});
+  if(!pair)return u;var l=[];for(var i=0;i<u.length;i+=2)l.push(u[i+1]?u[i]+' & '+u[i+1]:u[i]);return l;
+}
+function pairModal(){
+  var M=S.pr;if(!M)return;
+  var h='<h3>'+I('pencil')+' Atur susunan pasangan</h3><p class="small muted">Daftar peserta Anda ditampilkan satu nama per baris. <b>Periksa urutannya</b>, perbaiki bila perlu, lalu pilih susunan di bawah. Urutan harus suami lalu istri.</p>';
+  h+='<textarea id="prta" style="min-height:220px">'+esc(M.names.join('\n'))+'</textarea>';
+  h+='<label>Susunan<select data-chg="prpair"><option value="1"'+(M.pair?' selected':'')+'>Dua nama berurutan = satu pasangan (suami lalu istri)</option><option value="0"'+(M.pair?'':' selected')+'>Satu nama = satu peserta</option></select></label>';
+  h+='<div class="actions"><button class="btn" data-act="closemodal">Batal</button><button class="btn primary" data-act="prset">Terapkan</button></div>';
+  modal('<div>'+h+'</div>');
+}
+function pairApply(){
+  var ta=$('#prta'),M=S.pr;if(!ta||!M)return;
+  var names=ta.value.split(/\r?\n/).map(function(x){return x.replace(/\s+/g,' ').trim()}).filter(Boolean);
+  if(!names.length)return toast('Belum ada nama');
+  var lines=impLines(names,M.pair);
+  S.sed.teks=lines.join('\n');S.sdirty=true;S.pr=null;closeModal();render();
+  toast(lines.length+' baris dimasukkan ke daftar peserta');
+}
+
 function parseNames(txt){return [].concat.apply([],parseGroups(txt))}
 function countTxt(txt){
   var g=parseGroups(txt),n=g.reduce(function(a,x){return a+x.length},0),p=g.filter(function(x){return x.length===2}).length;
@@ -944,7 +966,7 @@ function sedView(){
   '<div class="card"><h3>'+I('alarm')+' Jadwal buka/tutup otomatis</h3><div class="hint" style="margin-top:0">Opsional. Aplikasi membuka dan menutup tahap sesuai jam di bawah, tanpa perlu menekan Buka/Tutup. Kosongkan jika ingin mengatur sendiri.</div>'+
   [['Pre-test','Pre'],['Post-test','Post']].map(function(x){var p=x[1];return '<div class="schrow"><span class="badge '+(p==='Pre'?'pretest':'posttest')+'">'+x[0]+'</span><div class="row" style="gap:12px;align-items:flex-start;margin-top:8px"><label style="flex:1 1 100%">Buka<input type="datetime-local" data-sf="buka'+p+'" value="'+esc(s['buka'+p]||'')+'"></label><label style="flex:1 1 100%">Tutup<input type="datetime-local" data-sf="tutup'+p+'" value="'+esc(s['tutup'+p]||'')+'"></label></div>'+((s['buka'+p]||s['tutup'+p])?'<button type="button" class="btn sm ghost" data-act="sclr" data-p="'+p+'">'+I('x')+' Hapus jadwal '+x[0].toLowerCase()+'</button>':'')+'</div>'}).join('')+
   '<div class="hint">Jam mengikuti jam di perangkat Anda (WIB). Peserta yang sudah mulai mengerjakan masih bisa mengirim jawaban sampai 30 menit setelah waktu tutup otomatis. Setelah mengubah jadwal, cek status tahap di daftar sesi.</div></div>'+
-  '<div class="card"><label>Daftar peserta (satu nama atau satu pasangan per baris)<textarea id="gteks" data-sf="teks" style="min-height:240px" placeholder="Satu orang per baris:\nSITI AMINAH\n\nPasangan dalam satu baris, pisahkan dengan &amp; :\nBUDI SANTOSO &amp; DEWI LESTARI">'+esc(s.teks)+'</textarea></label><div class="hint" id="gcount">'+countTxt(s.teks)+'</div><div class="hint"><b>Pasangan:</b> tulis calon pengantin dalam satu baris, dipisah tanda <b>&amp;</b> (atau <b>+</b> atau kata <b>dan</b>). Contoh: <i>Budi Santoso &amp; Dewi Lestari</i>. Tiap orang tetap memilih namanya sendiri saat mengerjakan, dan satu nama hanya bisa mengerjakan satu kali per tahap. Jika dikosongkan, peserta mengetik nama sendiri.</div></div>'+
+  '<div class="card"><label>Daftar peserta (satu nama atau satu pasangan per baris)<textarea id="gteks" data-sf="teks" style="min-height:240px" placeholder="Satu orang per baris:\nSITI AMINAH\n\nPasangan dalam satu baris, pisahkan dengan &amp; :\nBUDI SANTOSO &amp; DEWI LESTARI">'+esc(s.teks)+'</textarea></label><div class="hint" id="gcount">'+countTxt(s.teks)+'</div><button type="button" class="btn block" data-act="pairopen">'+I('pencil')+' Atur pasangan dari daftar di atas</button><div class="hint"><b>Pasangan:</b> tulis calon pengantin dalam satu baris, dipisah tanda <b>&amp;</b> (atau <b>+</b> atau kata <b>dan</b>). Contoh: <i>Budi Santoso &amp; Dewi Lestari</i>. Tiap orang tetap memilih namanya sendiri saat mengerjakan, dan satu nama hanya bisa mengerjakan satu kali per tahap. Jika dikosongkan, peserta mengetik nama sendiri.</div></div>'+
   '<div class="card row between"><button class="btn" data-act="sback">Batal</button><button class="btn primary" data-act="ssave">'+I('save')+' Simpan sesi</button></div>';
 }
 
@@ -1084,15 +1106,17 @@ function rankList(sid,k){
   rs.forEach(function(r,i){var key=r.skor+'|'+d(r);if(key!==pv){pos=i+1;pv=key}r.rank=pos});
   return rs;
 }
+function lim(key,arr){var n=CFG.ringkas;return (n>0&&arr.length>n&&!(S.more&&S.more[key]))?arr.slice(0,n):arr}
+function moreBtn(key,len){var n=CFG.ringkas;if(!(n>0&&len>n))return '';return '<button type="button" class="btn sm block" data-act="more" data-k="'+key+'" style="margin-top:8px">'+((S.more&&S.more[key])?'Tampilkan lebih sedikit':'Tampilkan semua ('+len+')')+'</button>'}
 function rankCard(sid){
-  var k=S.rk==='pre'?'pre':'post',list=rankList(sid,k),all=!!S.rkAll,show=all?list:list.slice(0,10);
+  var k=S.rk==='pre'?'pre':'post',list=rankList(sid,k),show=lim('rank',list);
   var medal=function(n){return n===1?'🥇':n===2?'🥈':n===3?'🥉':''};
   var h='<div class="card"><div class="row between"><h3 style="margin:0">'+I('trophy')+' Peringkat</h3><select data-chg="rkbasis" aria-label="Dasar peringkat"><option value="post"'+(k==='post'?' selected':'')+'>Post-test</option><option value="pre"'+(k==='pre'?' selected':'')+'>Pre-test</option></select></div>';
   h+='<p class="hint" style="margin-top:6px">Diurutkan dari nilai tertinggi. Bila nilai sama, yang waktu pengerjaannya lebih singkat berada di atas.</p>';
   if(!list.length)return h+'<p class="muted">Belum ada hasil '+(k==='pre'?'pre-test':'post-test')+'.</p></div>';
   h+='<table><thead><tr><th>#</th><th>Nama</th><th>Nilai</th><th>Waktu</th></tr></thead><tbody>'+show.map(function(r){
     return '<tr><td><b>'+r.rank+'</b> '+E(medal(r.rank))+'</td><td>'+esc(r.nama)+'</td><td><b>'+fz(r.skor)+'</b></td><td>'+(r.durasi==null?'–':mmss(r.durasi))+'</td></tr>'}).join('')+'</tbody></table>';
-  if(list.length>10)h+='<button class="btn sm block" data-act="rkall">'+(all?'Tampilkan 10 teratas':'Tampilkan semua ('+list.length+')')+'</button>';
+  h+=moreBtn('rank',list.length);
   return h+'</div>';
 }
 function ansText(q,a){
@@ -1233,12 +1257,12 @@ function hasilBody(){
   h+='<div class="card"><div class="stats"><div class="stat"><b>'+pre.length+(tot?'/'+tot:'')+'</b>sudah pre-test'+(ap!=null?'<br>rata-rata '+fmt(ap):'')+'</div><div class="stat"><b>'+post.length+(tot?'/'+tot:'')+'</b>sudah post-test'+(aq!=null?'<br>rata-rata '+fmt(aq):'')+'</div><div class="stat"><b class="'+(ad==null?'':ad>=0?'up':'down')+'">'+(ad==null?'–':(ad>0?'+':'')+fmt(ad))+'</b>rata-rata peningkatan'+(diffs.length?'<br>dari '+diffs.length+' peserta':'')+'</div></div></div>';
   h+=rankCard(sel);
   if(!rows.length)h+='<div class="card muted">Belum ada hasil untuk sesi ini.</div>';
-  else h+='<div class="card scroll"><h3>Nilai per peserta</h3><table><thead><tr>'+(hasPair?'<th>Psg</th>':'')+'<th>Nama</th><th>Pre-test</th><th>Post-test</th><th>Selisih</th>'+(CFG.lulus.aktif?'<th>Status</th>':'')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+(hasPair?'<td class="muted">'+(r.psg||'')+'</td>':'')+'<td><button type="button" class="lnk" data-act="pdet" data-pre="'+(r.pre?r.pre.id:'')+'" data-post="'+(r.post?r.post.id:'')+'">'+esc(r.nama)+'</button></td><td>'+(r.pre?fz(r.pre.skor):'–')+'</td><td>'+(r.post?fz(r.post.skor):'–')+'</td><td>'+(r.d!=null?'<span class="'+(r.d>=0?'up':'down')+'">'+(r.d>0?'+':'')+fmt(r.d)+'</span>':'–')+'</td>'+stCell(r)+'</tr>'}).join('')+'</tbody></table>'+(hasPair?'<p class="hint">Psg = nomor pasangan calon pengantin.</p>':'')+'</div>';
+  else h+='<div class="card scroll"><h3>Nilai per peserta</h3><table><thead><tr>'+(hasPair?'<th>Psg</th>':'')+'<th>Nama</th><th>Pre-test</th><th>Post-test</th><th>Selisih</th>'+(CFG.lulus.aktif?'<th>Status</th>':'')+'</tr></thead><tbody>'+lim('nilai',rows).map(function(r){return '<tr>'+(hasPair?'<td class="muted">'+(r.psg||'')+'</td>':'')+'<td><button type="button" class="lnk" data-act="pdet" data-pre="'+(r.pre?r.pre.id:'')+'" data-post="'+(r.post?r.post.id:'')+'">'+esc(r.nama)+'</button></td><td>'+(r.pre?fz(r.pre.skor):'–')+'</td><td>'+(r.post?fz(r.post.skor):'–')+'</td><td>'+(r.d!=null?'<span class="'+(r.d>=0?'up':'down')+'">'+(r.d>0?'+':'')+fmt(r.d)+'</span>':'–')+'</td>'+stCell(r)+'</tr>'}).join('')+'</tbody></table>'+moreBtn('nilai',rows.length)+(hasPair?'<p class="hint">Psg = nomor pasangan calon pengantin.</p>':'')+'</div>';
   if(tot){
     var miss=function(k){var done={};stageRes(sel,k).forEach(function(r){done[keyN(r.nama)]=1});return ss.peserta.filter(function(n){return !done[keyN(n)]})};
     ['pre','post'].forEach(function(k){
       if(!ss[k].paket)return;var m=miss(k);
-      h+='<div class="card"><h3>Belum '+jk(k)+' ('+m.length+' dari '+tot+')</h3>'+(m.length?'<div class="missl">'+m.map(function(n){return '<span class="miss">'+esc(n)+'</span>'}).join('')+'</div>':'<p class="muted">Semua peserta sudah mengerjakan</p>')+'</div>';
+      h+='<div class="card"><h3>Belum '+jk(k)+' ('+m.length+' dari '+tot+')</h3>'+(m.length?'<div class="missl">'+lim('belum_'+k,m).map(function(n){return '<span class="miss">'+esc(n)+'</span>'}).join('')+'</div>'+moreBtn('belum_'+k,m.length):'<p class="muted">Semua peserta sudah mengerjakan</p>')+'</div>';
     });
   }
   ['pre','post'].forEach(function(k){
@@ -1246,13 +1270,13 @@ function hasilBody(){
     if(!p||!rs.length)return;
     var valid=rs.filter(function(r){return r.a&&r.a.length===p.questions.length});
     if(!valid.length)return;
-    var lines=p.questions.map(function(q,i){if(!scored(q))return '';var c=valid.filter(function(r){return isRight(q,r.a[i])}).length;var pc=c/valid.length*100;var s=q.teks.length>70?q.teks.slice(0,70)+'…':q.teks;return '<div class="qa"><div>'+(i+1)+'. '+esc(s)+'</div><div class="bar"><i style="width:'+pc+'%"></i></div><b>'+Math.round(pc)+'%</b></div>'}).join('');
-    if(lines)h+='<div class="card"><h3>Persentase benar per soal — '+jl(jk(k))+'</h3>'+lines+'</div>';
+    var lines=p.questions.map(function(q,i){if(!scored(q))return '';var c=valid.filter(function(r){return isRight(q,r.a[i])}).length;var pc=c/valid.length*100;var s=q.teks.length>70?q.teks.slice(0,70)+'…':q.teks;return '<div class="qa"><div>'+(i+1)+'. '+esc(s)+'</div><div class="bar"><i style="width:'+pc+'%"></i></div><b>'+Math.round(pc)+'%</b></div>'}).filter(Boolean);
+    if(lines.length)h+='<div class="card"><h3>Persentase benar per soal — '+jl(jk(k))+'</h3>'+lim('soal_'+k,lines).join('')+moreBtn('soal_'+k,lines.length)+'</div>';
     var sv=k==='post'?surveyData(ss,k):[];
     if(sv.length)h+='<div class="card"><h3>Hasil survei — '+jl(jk(k))+'</h3>'+surveyHTML(sv,true)+'</div>';
   });
   var all=S.results.filter(function(r){return r.sesiId===sel}).sort(function(a,b){return b.waktu-a.waktu});
-  if(all.length)h+='<div class="card scroll"><h3>Riwayat pengiriman</h3><p class="hint" style="margin-top:0">Hapus kiriman agar peserta bisa mengerjakan ulang.</p><table><thead><tr><th>Nama</th><th>Tahap</th><th>Skor</th><th>Benar</th><th>Durasi</th><th>Waktu</th><th></th></tr></thead><tbody>'+all.map(function(r){return '<tr><td>'+esc(r.nama)+'</td><td><span class="badge '+r.jenis+'">'+jl(r.jenis)+'</span></td><td><b>'+fz(r.skor)+'</b></td><td>'+(r.total?r.benar+'/'+r.total:'–')+'</td><td class="small muted">'+mmss(r.durasi)+'</td><td class="small muted">'+fdate(r.waktu)+'</td><td><button class="btn sm ghost danger" data-act="delres" data-id="'+esc(r.id)+'">'+I('trash')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
+  if(all.length)h+='<div class="card scroll"><h3>Riwayat pengiriman</h3><p class="hint" style="margin-top:0">Hapus kiriman agar peserta bisa mengerjakan ulang.</p><table><thead><tr><th>Nama</th><th>Tahap</th><th>Skor</th><th>Benar</th><th>Durasi</th><th>Waktu</th><th></th></tr></thead><tbody>'+lim('riwayat',all).map(function(r){return '<tr><td>'+esc(r.nama)+'</td><td><span class="badge '+r.jenis+'">'+jl(r.jenis)+'</span></td><td><b>'+fz(r.skor)+'</b></td><td>'+(r.total?r.benar+'/'+r.total:'–')+'</td><td class="small muted">'+mmss(r.durasi)+'</td><td class="small muted">'+fdate(r.waktu)+'</td><td><button class="btn sm ghost danger" data-act="delres" data-id="'+esc(r.id)+'">'+I('trash')+'</button></td></tr>'}).join('')+'</tbody></table>'+moreBtn('riwayat',all.length)+'</div>';
   return h;
 }
 function exportCSV(){
@@ -1388,6 +1412,7 @@ function cfgView(){
   h+=g('Kecepatan',
     I2('cache.aktif','Cache server untuk daftar tes, nama, dan soal',{t:'chk'})+
     I2('cache.menit','Lama cache disimpan',{t:'sel',ty:'n',o:[[1,'1 menit'],[5,'5 menit'],[15,'15 menit']]})+
+    I2('ringkas','Jumlah baris awal pada daftar panjang di tab Hasil',{t:'sel',ty:'n',o:[[3,'3 baris'],[5,'5 baris'],[10,'10 baris'],[0,'Tampilkan semua']]})+
     I2('hasil','Cara admin memuat hasil',SE([['semua','Semua sekaligus (seperti sebelumnya)'],['sesi','Per sesi (lebih cepat saat riwayat banyak)']]))+
     '<div id="cacheinfo" class="small muted" style="margin:6px 0">Memuat status cache…</div><button class="btn block" data-act="cacheclear">Kosongkan cache sekarang</button>'+
     '<p class="hint">Hasil jawaban peserta tidak pernah disimpan di cache. Setiap kali admin menyimpan paket, sesi, atau pengaturan, cache dibersihkan otomatis. Bila Anda mengedit Google Sheets langsung, tekan tombol di atas atau tunggu cache habis.</p>');
@@ -1885,6 +1910,12 @@ var H={
   /* sesi */
   snew:function(){S.sed={id:nid('s'),nama:'',teks:'',kode:'',satuJawaban:CFG.ulang!=='izinkan',pre:'',post:'',menitPre:'',menitPost:'',bukaPre:'',tutupPre:'',bukaPost:'',tutupPost:'',isNew:true};S.tab='sedit';S.sdirty=false;render();window.scrollTo(0,0)},
   sedit:function(b){var s=findSesi(b.dataset.id);S.sed={id:s.id,nama:s.nama,teks:(s.grup||s.peserta.map(function(n){return [n]})).map(function(g){return g.join(' & ')}).join('\n'),kode:s.kode,satuJawaban:s.satuJawaban!==false,pre:s.pre.paket,post:s.post.paket,menitPre:s.pre.menit||'',menitPost:s.post.menit||'',bukaPre:toLocalInput(s.pre.buka),tutupPre:toLocalInput(s.pre.tutup),bukaPost:toLocalInput(s.post.buka),tutupPost:toLocalInput(s.post.tutup)};S.tab='sedit';S.sdirty=false;render();window.scrollTo(0,0)},
+  pairopen:function(){
+    var names=parseNames(S.sed.teks||'');
+    if(!names.length)return toast('Isi daftar peserta dulu (satu nama per baris)');
+    S.pr={names:names,pair:true};pairModal();
+  },
+  prset:pairApply,
   sclr:function(b){var p=b.dataset.p;S.sed['buka'+p]='';S.sed['tutup'+p]='';S.sdirty=true;render()},
   sback:function(){if(S.sdirty&&!confirm('Perubahan belum disimpan. Tinggalkan?'))return;S.tab='sesi';S.sed=null;S.sdirty=false;render()},
   ssave:function(b){
@@ -1945,7 +1976,7 @@ var H={
   delopt:function(b){var q=S.ed.questions[+b.dataset.qi],oi=+b.dataset.oi;if(q.opsi.length<=2)return toast('Minimal 2 pilihan');q.opsi.splice(oi,1);if(Array.isArray(q.kunci))q.kunci=q.kunci.filter(function(k){return k!==oi}).map(function(k){return k>oi?k-1:k});else if(q.kunci===oi)q.kunci=-1;else if(q.kunci>oi)q.kunci--;S.dirty=true;render()},
   bulk:function(){modal('<h3>Tempel banyak soal</h3><p class="muted small">Format: nomor + soal, lalu pilihan A–F. Beri tanda <b>*</b> di akhir pilihan yang benar. Bila lebih dari satu pilihan bertanda *, soal otomatis menjadi <b>banyak jawaban benar</b>. Baris “Pembahasan:” opsional.</p><textarea id="bulktxt" style="min-height:220px" placeholder="1. Apa arti komunikasi yang sehat?\nA. Saling mendengarkan*\nB. Menang sendiri\nC. Diam saja\nPembahasan: Komunikasi sehat butuh mendengar.\n\n2. ..."></textarea><div class="actions"><button class="btn primary" data-act="bulkgo">Tambahkan</button><button class="btn" data-act="closemodal">Batal</button></div>')},
   bulkgo:function(){var qs=parseBulk($('#bulktxt').value);if(!qs.length)return toast('Tidak ada soal terbaca. Cek format.');var miss=qs.filter(function(q){return q.kunci<0}).length;S.ed.questions=S.ed.questions.filter(function(q){return q.teks.trim()||q.opsi.some(function(o){return o.trim()})}).concat(qs);S.dirty=true;closeModal();render();toast(qs.length+' soal ditambahkan'+(miss?' — '+miss+' belum ada kunci, lengkapi dulu':''))},
-  rkall:function(){S.rkAll=!S.rkAll;render()},
+  more:function(b){S.more=S.more||{};S.more[b.dataset.k]=!S.more[b.dataset.k];render()},
   pdet:function(b){
     var get=function(id){return id?(S.results||[]).find(function(r){return r.id===id}):null};
     var pre=get(b.dataset.pre),post=get(b.dataset.post),nm=(post||pre||{}).nama||'';
@@ -2133,8 +2164,9 @@ var H={
   }
 };
 var C={
-  rkbasis:function(el){S.rk=el.value;S.rkAll=false;render()},
-  hfilter:function(el){S.sel=el.value;S.hErr='';render()},
+  rkbasis:function(el){S.rk=el.value;render()},
+  prpair:function(el){var ta=$('#prta');if(ta)S.pr.names=ta.value.split(/\r?\n/);S.pr.pair=el.value==='1';pairModal()},
+  hfilter:function(el){S.sel=el.value;S.hErr='';S.more={};render()},
   livetog:function(el){S.live=!!el.checked;if(S.liveT){clearTimeout(S.liveT);S.liveT=null}render();if(S.live)liveTick()},
   qtype:function(el){
     var q=S.ed.questions[+el.dataset.qi],to=el.value,from=edMode(q);
